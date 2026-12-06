@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use this, please cite it as below."
+title: "Boyle's Question 14.2 for Ledrappier's three-dot shift: a Lean proof of the negative answer"
+authors:
+  - family-names: Liu
+    given-names: Jess
+    affiliation: "CUNY Graduate Center"
+version: "1.0"
+date-released: 2026-12-05
+license: Apache-2.0

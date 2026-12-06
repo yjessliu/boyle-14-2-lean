@@ -1,0 +1,21 @@
+{
+  "title": "Boyle's Question 14.2 for Ledrappier's three-dot shift: a Lean proof of the negative answer",
+  "upload_type": "software",
+  "creators": [
+    {
+      "name": "Liu, Jess",
+      "affiliation": "CUNY Graduate Center"
+    }
+  ],
+  "description": "Lean 4 + Mathlib proof that Haar measure is not the only invariant ergodic Borel probability measure of full support on Ledrappier's three-dot shift X = {x in (Z/2)^(Z^2) : x(n)+x(n+(1,0))+x(n+(0,1)) = 0}, answering Question 14.2 of M. Boyle, Open problems in symbolic dynamics (2008), in the negative. The measure is the law of a sum of independent random translates of Sierpinski tori with pairwise coprime periods 2^m - 1. Use of generative AI: the construction was found by AI agents (Anthropic Claude) directed by the author, refereed by AI agents, and formalized in Lean by an AI agent (December 2026); correctness rests on the Lean check (axioms: propext, Classical.choice, Quot.sound). The formalization is not itself a claim of novelty.",
+  "license": "Apache-2.0",
+  "keywords": [
+    "Ledrappier shift",
+    "three-dot system",
+    "invariant measures",
+    "symbolic dynamics",
+    "Lean 4",
+    "formal verification"
+  ],
+  "version": "1.0"
+}
