@@ -134,7 +134,7 @@ trust in the theorem rests on the Lean check above, which anyone can rerun.
 
 ## Author
 
-Jess Liu, CUNY Graduate Center.
+Jessica Liu, CUNY Graduate Center.
 
 ## License
 
