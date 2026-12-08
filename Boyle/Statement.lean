@@ -55,6 +55,63 @@ def BoyleClaim : Prop :=
   ∃ μ : Measure Z2, IsProbabilityMeasure μ ∧ μ X = 1 ∧ IsInvariant μ ∧ IsErgodic μ ∧
     HasFullSupport μ ∧ ¬ IsHaar μ
 
+/-! ## Positive-entropy strengthening
+
+The definitions below are used only by `BoylePosEntClaim`; `BoyleClaim` above is unchanged. -/
+
+/-- Shannon entropy (natural logarithm) of the finite partition of `Z2` into the level sets of
+`g : Z2 → β` (`β` finite): `H_μ(g) = Σ_b -μ(g⁻¹ b) log μ(g⁻¹ b)`.  Empty level sets contribute `0`. -/
+noncomputable def partEnt (μ : Measure Z2) {β : Type*} [Fintype β] (g : Z2 → β) : ℝ :=
+  ∑ b : β, Real.negMulLog (μ.real (g ⁻¹' {b}))
+
+/-- The `n`-step itinerary `x ↦ (f x, f (T x), …, f (T^{n-1} x))`.  If `f` labels the cells of a
+finite partition `P`, the level sets of `itinerary T f n` are exactly the cells of
+`P ∨ T⁻¹P ∨ … ∨ T^{-(n-1)}P`. -/
+def itinerary (T : Z2 → Z2) {α : Type*} (f : Z2 → α) (n : ℕ) (x : Z2) : Fin n → α :=
+  fun i => f (T^[i] x)
+
+/-- Entropy of `T` relative to the partition labelled by `f : Z2 → Fin k`:
+`h_μ(T, P) = liminf_n (1/n) H_μ(P ∨ T⁻¹P ∨ … ∨ T^{-(n-1)}P)`.  (For `T`-invariant `μ` the limit
+exists by subadditivity, so this is the usual limit; we use `liminf`, in `ℝ≥0∞`, so that the
+definition is total.) -/
+noncomputable def entRel (μ : Measure Z2) (T : Z2 → Z2) {k : ℕ} (f : Z2 → Fin k) : ENNReal :=
+  Filter.liminf (fun n : ℕ => ENNReal.ofReal (partEnt μ (itinerary T f n) / n)) Filter.atTop
+
+/-- **Kolmogorov–Sinai (measure-theoretic) entropy** of `T` w.r.t. `μ`: the supremum of `entRel`
+over all finite measurable partitions (a partition into at most `k` cells is labelled by a measurable
+`f : Z2 → Fin k`). -/
+noncomputable def ksEntropy (μ : Measure Z2) (T : Z2 → Z2) : ENNReal :=
+  ⨆ (k : ℕ) (f : Z2 → Fin k) (_ : Measurable f), entRel μ T f
+
+/-- **Positive-entropy strengthening of the negative answer to Question 14.2**: a Borel probability
+on `X`, invariant under both shifts, ergodic for the `ℤ²`-action, with full support, not Haar, whose
+entropy for each of the two shifts is at least `½ log 2`. -/
+def BoylePosEntClaim : Prop :=
+  ∃ μ : Measure Z2, IsProbabilityMeasure μ ∧ μ X = 1 ∧ IsInvariant μ ∧ IsErgodic μ ∧
+    HasFullSupport μ ∧ ¬ IsHaar μ ∧
+    ENNReal.ofReal (Real.log 2 / 2) ≤ ksEntropy μ shiftH ∧
+    ENNReal.ofReal (Real.log 2 / 2) ≤ ksEntropy μ shiftV
+
+/-! ### Sanity checks for the entropy definition -/
+
+/-- The itinerary of the shift under the partition by `x(0,0)` reads row `0`. -/
+example (x : Z2) (n : ℕ) (i : Fin n) :
+    itinerary shiftH (fun x : Z2 => x (0, 0)) n x i = x (i, 0) := by
+  simp only [itinerary]
+  induction (i : ℕ) generalizing x with
+  | zero => simp
+  | succ m ih => rw [Function.iterate_succ_apply, ih]; simp [shiftH]
+
+/-- A point mass has zero entropy (every cell has mass `0` or `1`). -/
+example : ksEntropy (Measure.dirac 0) shiftH = 0 := by
+  refine le_antisymm (iSup_le fun k => iSup_le fun f => iSup_le fun _ => ?_) bot_le
+  have h : ∀ n, partEnt (Measure.dirac (0 : Z2)) (itinerary shiftH f n) = 0 := by
+    intro n
+    refine Finset.sum_eq_zero fun b _ => ?_
+    simp only [Measure.real, Measure.dirac_apply, Set.indicator]
+    split_ifs <;> simp
+  simp [entRel, h]
+
 /-! ## Sanity checks -/
 
 /-- The product σ-algebra on `Z2` is the Borel σ-algebra of the product topology. -/

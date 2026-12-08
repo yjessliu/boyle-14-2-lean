@@ -4,3 +4,7 @@ import Boyle.Measure
 import Boyle.Ergodic
 import Boyle.Support
 import Boyle.Main
+import Boyle.Haar
+import Boyle.Conv
+import Boyle.PosEnt
+import Boyle.ErgPos

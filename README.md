@@ -3,6 +3,9 @@
 This repository contains a complete Lean 4 + Mathlib proof that Haar measure is **not** the only invariant ergodic Borel
 probability measure of full support on Ledrappier's three-dot shift.
 
+
+**Update (December 2026).** The repository now also contains a second, stronger theorem, `Boyle.boylePosEntClaim`: a measure with all the properties above that also has positive entropy (at least ½ log 2 for the horizontal and the vertical shift). The original statement `BoyleClaim` is unchanged. See the section below.
+
 ## The question
 
 M. Boyle, *Open problems in symbolic dynamics*, Contemp. Math. 469 (2008), §14:
@@ -110,6 +113,141 @@ i.e. only Lean's three standard axioms: no `sorry`, no `native_decide`, no added
 | `Ergodic.lean` | Chinese remainder theorem, independence on cylinders, ergodicity |
 | `Support.lean` | row word determines the box, full support |
 | `Main.lean` | ν is not Haar; the main theorem |
+
+## A positive-entropy strengthening: Lean formalisation
+
+This folder is a working copy of the `boyle-14-2-lean` formalisation. It adds a second frozen claim,
+`BoylePosEntClaim`, in `Boyle/Statement.lean`. The original `BoyleClaim` is unchanged and still proved.
+
+### What is proved
+
+`theorem Boyle.boylePosEntClaim : Boyle.BoylePosEntClaim` (at the end of `Boyle/ErgPos.lean`):
+
+```lean
+def BoylePosEntClaim : Prop :=
+  ∃ μ : Measure Z2, IsProbabilityMeasure μ ∧ μ X = 1 ∧ IsInvariant μ ∧ IsErgodic μ ∧
+    HasFullSupport μ ∧ ¬ IsHaar μ ∧
+    ENNReal.ofReal (Real.log 2 / 2) ≤ ksEntropy μ shiftH ∧
+    ENNReal.ofReal (Real.log 2 / 2) ≤ ksEntropy μ shiftV
+```
+
+In words: there is a Borel probability measure on Ledrappier's three-dot shift X that
+- is invariant under both shifts,
+- is ergodic for the ℤ²-action (every Borel set invariant under both shifts has mass 0 or 1),
+- gives positive mass to every nonempty cylinder of X,
+- is not Haar measure (it is not invariant under translation by every point of X),
+- has Kolmogorov–Sinai entropy at least ½ log 2 for the horizontal shift, and also for the vertical shift.
+
+`X`, `IsInvariant`, `IsErgodic`, `HasFullSupport` and `IsHaar` are the definitions already used by
+`BoyleClaim`. The theorem is at the end of `Boyle/ErgPos.lean`.
+
+### The entropy definition (in `Statement.lean`)
+
+Mathlib has no Kolmogorov–Sinai entropy, so the definition is written out:
+
+- A finite measurable partition with at most k cells is a measurable map `f : Z2 → Fin k`. The cell of x is `f x`.
+- `partEnt μ g = Σ_b −μ(g⁻¹ b) · log μ(g⁻¹ b)` is the Shannon entropy (natural log) of the partition into
+  the level sets of `g`. It uses Mathlib's `Real.negMulLog`.
+- `itinerary T f n x = (f x, f (T x), …, f (T^{n−1} x))`. Its level sets are the cells of
+  P ∨ T⁻¹P ∨ … ∨ T^{−(n−1)}P.
+- `entRel μ T f = liminf_n (1/n) · partEnt μ (itinerary T f n)`, with values in [0, ∞]. For an invariant μ the
+  limit exists by subadditivity, so the liminf equals the usual limit. A lower bound on the liminf is the
+  strongest form of a lower bound.
+- `ksEntropy μ T = sup over k, measurable f : Z2 → Fin k, of entRel μ T f`.
+
+Sanity checks in `Statement.lean`:
+- the itinerary of `shiftH` for the partition by x(0,0) reads off row 0;
+- a point mass has entropy 0.
+
+### The measure
+
+All of this is in `Boyle/Haar.lean` and `Boyle/Conv.lean`.
+
+- **Haar measure of X (`haarX`).** X is a closed, hence compact, subgroup of `ℤ² → ZMod 2`. We take Mathlib's
+  Haar probability measure on it and push it forward to `Z2`.
+  - It is invariant under translation by points of X, under both shifts and under the transpose. The shift
+    and transpose invariance come from uniqueness of Haar probability measures.
+  - Every row word and every column word of length k has Haar mass 2^−k. More generally this holds for any
+    probability measure invariant under all translations by points of X.
+- **The spreading map.** `spread y` is 0 at sites whose coordinates are both even. At every other site
+  (a, b) it equals `y(⌊a/2⌋, ⌊b/2⌋)`. It maps X into X.
+- **The four pieces.** `pc c d y = spread y (· + (c, d))` for (c, d) ∈ {0,1}².
+- **`muE`** is the average of the four pushforwards `haarX.map (pc c d)`.
+  - Mathematically, these four pushforwards are Haar measure on the four sets
+    Y^v = {x ∈ X : x = 0 on v + 2ℤ²}.
+  - That identification is not formalised and not needed. Lean only uses the definition as an average of
+    pushforwards.
+- **`mu`** is the pushforward of `muE × ν` under addition, where ν is the measure from `BoyleClaim`.
+  So it is the law of W + Y, with W ~ μ_E and Y ~ ν independent.
+
+### How the properties are proved
+
+- **Invariance.** The shift by e₁ turns piece (0, d) into piece (1, d). It turns piece (1, d) into piece
+  (0, d) composed with a shift, and that shift preserves Haar. The vertical shift works the same way.
+  Addition commutes with the shifts.
+- **mu(X) = 1.** X is closed under addition, and μ_E(X) = ν(X) = 1.
+- **Full support.** μ(U) = ∫ ν(U − w) dμ_E(w). For w ∈ X the set U − w is a nonempty cylinder of X, so it
+  has positive ν-mass.
+- **Not Haar.**
+  - μ{x(0,0)=1} ≤ μ_E{…} + ν{…} ≤ 3/8 + 1/16 < 1/2. The first piece is 0 at the origin, and the other three
+    have mass ½ there.
+  - A measure invariant under all X-translations gives this cylinder mass ½, because translation by the
+    period-3 point g3 swaps the cylinder with its complement.
+- **Entropy.** Use the partition by x(0,0).
+  - Its n-step itinerary under `shiftH` is the row-0 word of length n.
+  - In each of the four pieces, this word contains ⌊n/2⌋ sites that carry a row word of a Haar-distributed y.
+    So every word has μ_E-mass at most 2^−⌊n/2⌋.
+  - Since μ(C) = ∫ μ_E(C − y) dν(y), every word also has μ-mass at most 2^−⌊n/2⌋.
+  - The min-entropy bound then gives Shannon entropy ≥ ⌊n/2⌋ log 2. Finally ⌊n/2⌋/n → ½.
+  - `shiftV` is the same argument with column words.
+
+- **Ergodicity** (`Boyle/ErgPos.lean`). This is not the eigenvalue argument used in the accompanying note.
+  The Lean proof uses sets only, with no L² spectral theory.
+  - *Reduction to one piece.* Write M = Haar ⊗ P, where P is the law of the random translations defining
+    ν. For A invariant under both shifts, μ(A) = M(B), with B = {(y, ω) : pc 0 0 y + F ω ∈ A}. For such A
+    the four pieces give equal mass, because
+    a shift by e₁ or e₂ turns one piece into another and is absorbed by a translation of ω.
+  - *The invariance of B.* If A is invariant, then B is invariant under the two maps
+    (shiftH, translate ω by (2,0)) and (shiftV, translate ω by (0,2)).
+  - *Ω side.* Let D be a cylinder on finitely many coordinates of ω. Shifting y by a multiple of
+    q = ∏ periods leaves D unchanged.
+  - *Second-moment lemma.* Suppose the events K_m have mass p and are pairwise independent, and
+    M(G ∩ K_m) = c for every m. Then c = p·M(G). The proof expands ‖t·1_G − Σ(1_{K_m} − p)‖² ≥ 0 in L².
+  - *Applying it.* Take K_m to be a row cylinder shifted far to the right. Under Haar, row windows that do
+    not overlap carry independent uniform words. So M(B ∩ (K × D)) = Haar(K) · M(B ∩ (Z2 × D)).
+  - *Back to the Ω side.* D ↦ M(B ∩ (Z2 × D)) is invariant under translations by (2a, 2b). The periods are
+    odd and pairwise coprime, so by the Chinese remainder theorem these translations act transitively on
+    each finite sub-product. Hence that measure is M(B)·P.
+  - *From cylinders to all sets.* On X every finite cylinder is a row cylinder, by `row_det`. Uniqueness
+    of measures on π-systems, applied three times (cylinders of y, cylinders of ω, then rectangles), gives
+    M(B ∩ R) = M(B)·M(R) for every R. Taking R = B gives M(B) ∈ {0, 1}.
+
+### What is not formalised
+
+- **The exact entropy value h_μ(σ₁) = h_μ(σ₂) = ½ log 2.** Only the lower bound ≥ ½ log 2 is proved.
+- **Non-ergodicity of μ for each single shift**.
+
+### How to check
+
+```sh
+lake build
+lake env lean Axioms.lean
+```
+
+The second command prints, for both claims:
+
+    'Boyle.boyleClaim' depends on axioms: [propext, Classical.choice, Quot.sound]
+    'Boyle.boylePosEntClaim' depends on axioms: [propext, Classical.choice, Quot.sound]
+
+There is no `sorry`, no `native_decide` and no added axiom.
+
+| File | Content |
+|---|---|
+| `Statement.lean` | (appended) entropy definitions, `BoylePosEntClaim`, sanity checks |
+| `Haar.lean` | Haar on X; invariance; row and column words are uniform |
+| `Conv.lean` | spreading map, μ_E, μ; probability, μ(X) = 1, invariance, full support |
+| `PosEnt.lean` | not Haar; entropy lower bounds |
+| `ErgPos.lean` | second-moment lemma, independence of far row windows, Ω side, ergodicity; `boylePosEntClaim` |
 
 ## Credits and context
 
