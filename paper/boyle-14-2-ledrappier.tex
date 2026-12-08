@@ -1,0 +1,1124 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{fact}[theorem]{Fact}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\statusbox}[1]{\begin{center}\fbox{\begin{minipage}{0.94\linewidth}\small #1\end{minipage}}\end{center}}
+\newcommand{\inwords}[1]{\par\smallskip\noindent\fbox{\begin{minipage}{0.96\linewidth}\small\textit{In words.} #1\end{minipage}}\par\smallskip}
+\newcommand{\ideabox}[1]{\par\smallskip\noindent\fbox{\begin{minipage}{0.96\linewidth}\small\textbf{Idea of the proof.} #1\end{minipage}}\par\smallskip}
+\newcommand{\keybox}[1]{\par\medskip\noindent\fbox{\fbox{\begin{minipage}{0.95\linewidth}#1\end{minipage}}}\par\medskip}
+
+% Status labels
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\pop}{\operatorname{pop}}
+
+\title{Ergodic invariant measures of full support on Ledrappier's three-dot shift that are not Haar}
+\author{Jessica Liu\thanks{Proved and written by Claude (Anthropic) agents; see the status box.}}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Ledrappier's three-dot shift $X$ is the group of $0/1$ configurations on $\mathbb{Z}^2$ in which every cell, its right neighbour and its upper neighbour sum to 0 mod $2$. Haar measure on $X$ is the measure unchanged by adding any fixed element of $X$. A measure is invariant if every shift leaves it unchanged, ergodic if every shift-invariant set has measure $0$ or $1$, and of full support if every finite pattern of $X$ has positive probability.
+(1) Boyle (2008, Question 14.2) asked whether Haar measure is the only invariant, ergodic probability measure on $X$ with full support. It is not: we give an explicit counterexample, a sum mod 2 of independent random shifts of sparse periodic points of $X$ with coprime periods.
+(2) A second counterexample has positive entropy (new information per step): half that of Haar measure.
+(3) A third is ergodic even for the horizontal shift alone. Its row $0$ refutes part 1 of Pivato's conjecture (2003) for the map $(Fx)(n)=x(n)+x(n+1)$ mod $2$: an F-invariant, shift-ergodic measure of full support on $0/1$ sequences need not be the law of independent fair bits.
+Proved by Claude agents in a human-designed research program; checked by Lean 4 and by AI referees, not by a human expert. Lean proves the existence statements in (1) and (2) (https://github.com/yjessliu/boyle-14-2-lean) and the refutation in (3) via a variant one-dimensional measure (https://github.com/yjessliu/pivato-part1-counterexample-lean), with no hypotheses.
+\end{abstract}
+\clearpage
+
+\statusbox{%
+\textbf{Results.} (1) An explicit invariant, ergodic, full-support measure on $X$ that is not Haar answers Boyle's Question~14.2 negatively (Theorem~\ref{thm:main}).
+(2) A second such measure has entropy $\frac12\log2$ for both unit shifts (Theorem~\ref{thm:posent}).
+(3) A third is ergodic for the horizontal shift alone; its row~$0$ refutes part~1 of Pivato's conjecture (Theorem~\ref{thm:pivato}, Corollary~\ref{cor:pivato}).\\
+\textbf{Proved by Claude agents} in a research program designed by the human submitter.
+\textbf{Lean~4:} the existence statements of (1) and of (2) (with entropy at least $\frac12\log2$) are formalized in \url{https://github.com/yjessliu/boyle-14-2-lean}, and the refutation of part~1 (through a variant measure) in \url{https://github.com/yjessliu/pivato-part1-counterexample-lean}; no hypotheses, axiom checks designed to report only Lean's standard axioms. All other properties are proved only in the note.\\
+Checked by the Lean formalizations above and by AI referees (Claude models); no human expert has checked it.\\
+\textbf{Novelty:} no earlier answer found; see Section~\ref{sec:checked}.
+}
+
+\section{Introduction}\label{sec:intro}
+
+Ledrappier's three-dot shift $X$ is the set of $0/1$ configurations on the plane $\Z^2$ in which every
+``L-shaped'' triple of cells (a cell, its right neighbour and its upper neighbour) contains an even number of ones.
+It is a compact group under coordinatewise addition mod~$2$, so it carries a Haar measure. Haar measure is invariant
+under translations, ergodic, and charges every nonempty open set (it has \emph{full support}). Boyle asked whether these
+three properties already force a measure to be Haar. We show that they do not. The counterexample is explicit: add up, mod $2$,
+independent random translates of a sequence of doubly periodic configurations (``Sierpinski tori'', made of Pascal's triangle mod~$2$)
+whose periods are pairwise coprime. The question matters because $X$ is a basic example of an algebraic $\Z^2$-action on which measure rigidity
+has been studied. Many invariant measures are known on proper closed subsets of $X$, and the full-support hypothesis was the
+natural candidate for ruling them out. The answer shows that full support and
+ergodicity together do not restore rigidity, even for a measure of zero entropy in every direction.
+Section~\ref{sec:posent} shows that adding positive entropy does not restore it either. Section~\ref{sec:pivato} shows that even
+ergodicity of the horizontal shift alone, together with full support, does not force Haar; this refutes part~1 of a conjecture of
+Pivato \cite{P03}.
+
+\subsection{The question}
+\begin{quote}
+\emph{``Question 14.2. Is Haar measure the only invariant ergodic Borel probability on $X$ with full support?''}
+\hfill \cite[Section~14]{B08}
+\end{quote}
+Here, following \cite{B08}, $X=\{x\in\{0,1\}^{\Z^2}: x(n)+x(n+(0,1))+x(n+(1,0))=0 \text{ for all } n\in\Z^2\}$ with
+addition mod~$2$, and ``invariant'' means invariant under the $\Z^2$ shift action. Boyle notes: ``Without the `full
+support' condition the answer to Question 14.2 is emphatically `no' [68]'', where [68] is Einsiedler's paper \cite{E04}.
+Einsiedler's ergodic measures are supported on proper closed invariant subsets. Boyle adds: ``See [69, 179, 180] and their references for more on this problem''. His references
+[69], [179], [180] are \cite{E05}, \cite{S04}, \cite{Sil05}. Problem~14.3 in \cite{B08} asks to determine all shift-invariant
+probabilities on $X$. We do not address it.
+
+\subsection{The result}
+\keybox{\textbf{Main result (informal; Theorem~\ref{thm:main}).} There is an explicit Borel probability measure $\nu$ on $X$ that is
+invariant under all shifts, ergodic, and of full support, and is \emph{not} Haar measure. Moreover $\nu$ has discrete
+spectrum and zero entropy for every shift $\sigma_v$, and it is not totally ergodic.
+
+\smallskip
+\textbf{Strengthening (informal; Theorem~\ref{thm:posent}).} The answer stays no with positive entropy. Let $\mu_{\mathrm E}$ be the
+average of the Haar measures of the four subgroups $\{x\in X: x=0 \text{ on } c+2\Z^2\}$. Then $\mu=\mu_{\mathrm E}*\nu$ is invariant,
+ergodic and of full support, and its entropy for every shift is half that of Haar measure: $\frac12\log2$ for both unit shifts.
+Here $\mu_{\mathrm E}$ is the natural extension of Sablik's Example~4.3 \cite{Sab}, built on a subgroup used by Einsiedler \cite{E04}.
+
+\smallskip
+\textbf{Pivato's conjecture, part 1 (informal; Theorem~\ref{thm:pivato}, Corollary~\ref{cor:pivato}).} There is an explicit measure
+$\nu_{\mathrm{hel}}$ on $X$ that is ergodic for the horizontal shift alone and for the vertical shift alone, has full support, has zero
+entropy, and is not Haar. Its row-$0$ law is a measure on $0/1$ sequences that is invariant under $(Fx)(n)=x(n)+x(n+1)$, ergodic for the
+shift, of full support, and not the law of independent fair bits. This refutes part~1 of Pivato's conjecture; part~2 (positive entropy)
+is open as far as we found.}
+
+\noindent The reader who wants only the answer to Question 14.2 needs Sections~\ref{sec:ledr}--\ref{sec:proof}
+(about four pages including examples). Section~\ref{sec:K} sketches a second proof by Baire category.
+The measure $\nu$ does not refute Pivato's conjecture (whose
+hypothesis, ergodicity of the horizontal shift alone, is stronger than that of Question 14.2), because Remark~\ref{rem:sigma1} shows that $\nu$ is not
+ergodic for the horizontal shift alone. Part~1 of the conjecture is refuted by a different measure in Section~\ref{sec:pivato}; part~2
+is open as far as we found. The closest precursor is Quint \cite{Q07}, who convolved the orbit of a period-$3$ point (very likely our smallest
+torus) with Haar measure on a finite union of translates of a proper subgroup.
+Section~\ref{sec:posent} gives the positive-entropy strengthening (about two pages). Section~\ref{sec:pivato}
+gives the counterexample to part~1 of Pivato's conjecture (about nine pages); besides conventions it needs Lemma~\ref{lem:FS}, and for
+$\nu_{\mathrm{hel}}\ne\lambda_X$ the fact, from the proof of Lemma~\ref{lem:muE}(d), that row~$0$ of Haar measure is i.i.d.\ fair bits (Lemma~\ref{lem:mix} gives an alternative).
+Section~\ref{sec:checked} describes the refereeing, the Lean~4 formalizations and the literature search, and lists what is not claimed.
+
+
+\section{Ledrappier's shift and what full support means}\label{sec:ledr}
+
+We first fix conventions. The main point of this section is that a configuration in $X$ is determined row by row, and
+rows can be arbitrary. So ``full support'' reduces to a statement about words in a single row.
+
+\begin{definition}[Ledrappier's three-dot shift]
+Write $\F_2=\{0,1\}$ with addition mod $2$. Let
+\[ X=\{x\in\F_2^{\Z^2}:\ x(i,j)+x(i+1,j)+x(i,j+1)=0\ \text{ for all } (i,j)\in\Z^2\}. \]
+Here $i$ is the column (horizontal) and $j$ the row (vertical) coordinate. For $v\in\Z^2$ the shift is
+$(\sigma_v x)(u)=x(u+v)$. $X$ is a closed subgroup of the compact group $\F_2^{\Z^2}$ (product topology), and is
+$\sigma_v$-invariant. A Borel probability $\mu$ on $X$ is \emph{invariant} if $\mu\circ\sigma_v^{-1}=\mu$ for all $v$,
+and \emph{ergodic} if every invariant Borel set has measure $0$ or $1$.
+\end{definition}
+
+\paragraph{The row rule.} Rewriting the defining relation as
+\begin{equation}\label{eq:rowrule}
+x(i,j+1)=x(i,j)+x(i+1,j)
+\end{equation}
+shows that row $j$ determines row $j+1$: each cell is the sum of the cell below it and the cell below and to the right.
+It is convenient to encode a row as a Laurent series $r_j(s)=\sum_i x(i,j)s^i$ over $\F_2$. Then \eqref{eq:rowrule}
+reads
+\begin{equation}\label{eq:phi}
+r_{j+1}=(1+s^{-1})\,r_j .
+\end{equation}
+
+\begin{example}\label{ex:pascal}
+Start from a single $1$ in row $0$ at column $0$, i.e.\ $r_0=1$. Then $r_n=(1+s^{-1})^n=\sum_k\binom nk s^{-k}$, so row $n$
+is row $n$ of Pascal's triangle mod $2$, growing to the \emph{left}. For example, $r_3=1+s^{-1}+s^{-2}+s^{-3}$ (four ones) and
+$r_4=1+s^{-4}$ (two ones, four apart). This configuration is defined only for $j\ge0$. It extends to
+all of $\Z^2$, but not periodically. Section~\ref{sec:torus} makes it periodic.
+\end{example}
+
+\begin{lemma}[rows are free; full support is a row condition]\label{lem:FS}
+\begin{enumerate}
+\item Every $r\in\F_2^\Z$ is row $0$ of some $x\in X$.
+\item The restriction of $x\in X$ to the box $[a,a+n)\times[b,b+n)$ is a function of row $b$ restricted to the columns $[a,a+2n-1)$.
+\item An invariant Borel probability $\mu$ on $X$ has full support if and only if for every $L\ge1$ and every word
+$w\in\F_2^L$,
+\[ \mu\{x:\ (x(0,0),x(1,0),\dots,x(L-1,0))=w\}>0 . \]
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(1) Rows above row $0$ are forced by \eqref{eq:rowrule}. For the row below, we need $r'$ with $r(i)=r'(i)+r'(i+1)$. Choose
+$r'(0)$ freely and solve $r'(i+1)=r(i)+r'(i)$ to the right and $r'(i)=r(i)+r'(i+1)$ to the left. Repeat downwards.
+(2) By \eqref{eq:rowrule}, $x(i,b+k)=\sum_{l\le k}\binom kl x(i+l,b)$. For $i<a+n$ and $k<n$ this involves only columns below $a+2n-1$.
+(3) Cylinders $\{x\in X: x|_B=P\}$ over boxes $B$ form a base of the topology of $X$. By (2), a nonempty such cylinder contains a set
+of the form ``row $b$ on $[a,a+2n-1)$ equals $w$''. By (1) every word $w$ occurs, and by invariance the measure of that set
+equals the displayed quantity.
+\end{proof}
+\inwords{to show a measure has full support, it is enough to show that every finite word occurs, with positive
+probability, in one row. Two-dimensional patterns take care of themselves.}
+
+\section{The building block: the Sierpinski torus}\label{sec:torus}
+
+We want doubly periodic points of $X$ that are \emph{almost all zero}, so that infinitely many of them can be added without
+the sum diverging, yet \emph{rich enough} that every short window containing a single $1$ appears somewhere in them. Pascal's
+triangle mod $2$ is sparse (its density of ones tends to zero), and its rows $(1+s^{-1})^{2^a}=1+s^{-2^a}$ consist of two
+isolated ones. Wrapping it around a circle of a well-chosen length makes it periodic.
+
+Fix $m\ge2$ and put $p=2^m-1$ (odd). Let $R_p=\F_2[s]/(s^p-1)$. Its elements are the rows of period $p$, or equivalently words on
+the cycle $\Z/p$, and multiplication by $s$ is the cyclic shift. Put $\varphi=1+s^{-1}\in R_p$.
+
+\begin{lemma}[wrapping]\label{lem:wrap}In $R_p$, $\varphi^{p+1}=\varphi$. Hence $\varphi^{n}$ for $n\ge1$ depends only on $n$ mod $p$.
+\end{lemma}
+\begin{proof}
+In characteristic $2$, squaring is additive (Frobenius), so $\varphi^{2^m}=1+s^{-2^m}$. Since $2^m=p+1$ and $s^p=1$, this
+equals $1+s^{-1}=\varphi$.
+\end{proof}
+
+\begin{definition}[Sierpinski torus]\label{def:torus}
+For $m\ge2$, $p=2^m-1$, let $z^{(m)}\in\F_2^{\Z^2}$ be the configuration whose row $j$, read mod $p$ in the column index, is
+$\varphi^{n}$ with $n\in\{1,\dots,p\}$, $n\equiv j+1 \pmod p$:
+\[ z^{(m)}(i,j)=\text{coefficient of } s^{\,i \bmod p}\ \text{in } \varphi^{\,n}\in R_p,\qquad n\in\{1,\dots,p\},\ n\equiv j+1 \pmod p . \]
+Let $O_m=\{\sigma_v z^{(m)}: v\in\Z^2\}$ be its orbit, and $d_m$ its density of ones (the number of ones in a $p\times p$
+period, divided by $p^2$).
+\end{definition}
+
+\begin{lemma}\label{lem:torusbasic}
+(a) $z^{(m)}\in X$, and $z^{(m)}$ is invariant under $\sigma_{(p,0)}$ and $\sigma_{(0,p)}$. So $O_m$ is finite, and $|O_m|$ divides $p^2$.\\
+(b) For $1\le n\le p-1$, row $\varphi^n$ has exactly $2^{\pop(n)}$ ones, where $\pop(n)$ is the number of ones in the
+binary expansion of $n$. The row $\varphi^p$ has $p-1$ ones. In total, one period contains $3^m-3$ ones, so
+\[ d_m=\frac{3^m-3}{(2^m-1)^2}\ \le\ \tfrac{16}{9}\,(3/4)^m . \]
+\end{lemma}
+\begin{proof}
+(a) Row $j+1$ is $\varphi\cdot$(row $j$) by construction, also across the wrap from $n=p$ to $n=1$ by Lemma~\ref{lem:wrap}.
+This is \eqref{eq:phi}, so $z^{(m)}\in X$. Both periods are built in.
+(b) For $n\le p-1<p$, the expansion $\varphi^n=\sum_{k\le n}\binom nk s^{-k}$ has no two exponents that agree mod $p$. By
+Lucas's theorem, $\binom nk$ is odd exactly when the binary digits of $k$ are a subset of those of $n$. This gives
+$2^{\pop(n)}$ ones. For $n=p=2^m-1$ all binomial coefficients are odd. So $\varphi^p=\sum_{k=0}^{p}s^{-k}$, and the terms $k=0$
+and $k=p$ cancel: $p-1$ ones. Summing, and using $\sum_{n=0}^{2^m-1}2^{\pop(n)}=3^m$, the total is
+$(3^m-1-2^m)+(2^m-2)=3^m-3$. Finally, $(2^m/(2^m-1))^2\le 16/9$ for $m\ge2$.
+\end{proof}
+\inwords{a Sierpinski torus is Pascal's triangle mod 2 wrapped around a $p\times p$ torus, with $p=2^m-1$. It is a
+genuine point of $X$, and only a fraction of roughly $(3/4)^m$ of its cells are ones.}
+
+\begin{example}[$m=2$, $p=3$]\label{ex:m2}
+In $R_3$, $s^{-1}=s^2$, so $\varphi=1+s^2$, $\varphi^2=1+s^4=1+s$, and $\varphi^3=(1+s^2)(1+s)=s+s^2$. Listing columns
+$i=0,1,2$, the rows $j=0,1,2$ are
+\[ 1\,0\,1,\qquad 1\,1\,0,\qquad 0\,1\,1 . \]
+Check of \eqref{eq:rowrule} on row 0 to row 1: $1+0=1$, $0+1=1$, $1+1=0$. There are $6=3^2-3$ ones and $d_2=6/9=0.667$. Here each row is the
+previous one shifted, so $z^{(2)}(i+1,j+1)=z^{(2)}(i,j)$, and the orbit $O_2$ has only $3$ points. Every row has two ones on a cycle of
+length $3$. So no window of length $L\ge2$ in a row of $z^{(2)}$ is zero. This is why the proof of full support below
+never asks the small tori to be zero.
+\end{example}
+
+\begin{example}[$m=3$, $p=7$]\label{ex:m3}
+For $n=1,\dots,6$ the ones of $\varphi^n$ sit at columns $-k \bmod 7$ for $k$ a binary submask of $n$. The rows $j=0,\dots,6$
+($n=j+1$), listed for columns $i=0,\dots,6$, are:
+\begin{center}
+\begin{tabular}{cccl}
+$j$ & $n$ & row $\varphi^n$ & ones\\\hline
+0 & 1 & \texttt{1000001} & 2\\
+1 & 2 & \texttt{1000010} & 2\\
+2 & 3 & \texttt{1000111} & 4\\
+3 & 4 & \texttt{1001000} & 2\\
+4 & 5 & \texttt{1011001} & 4\\
+5 & 6 & \texttt{1101010} & 4\\
+6 & 7 & \texttt{0111111} & 6
+\end{tabular}
+\end{center}
+Each row is obtained from the one above it in the table by \eqref{eq:rowrule}, cyclically. For instance \texttt{0111111} gives
+\texttt{1000001} again, which is the wrap of Lemma~\ref{lem:wrap}. The total is $24=3^3-3$, so $d_3=24/49\approx0.490$. Since rows
+of different weights occur, no vertical shift of $z^{(3)}$ is a horizontal shift of it. One checks that $|O_3|=49$.
+Figure~\ref{fig:torus} draws this torus.
+\end{example}
+
+\begin{figure}[ht]
+\centering
+\begin{tikzpicture}[scale=0.42]
+\foreach \i/\j in {0/0,6/0,0/1,5/1,0/2,4/2,5/2,6/2,0/3,3/3,0/4,2/4,3/4,6/4,0/5,1/5,3/5,5/5,1/6,2/6,3/6,4/6,5/6,6/6}
+  {\fill[black!75] (\i,\j) rectangle ++(1,1);
+   \fill[black!25] ({\i+7},\j) rectangle ++(1,1);}
+\draw[step=1,gray!70] (0,0) grid (14,7);
+\draw[very thick] (0,0) rectangle (7,7);
+\foreach \i in {0,...,6} {\node[below] at (\i+0.5,0) {\scriptsize $\i$};}
+\foreach \j in {0,...,6} {\node[left] at (0,\j+0.5) {\scriptsize $\j$};}
+\draw[red,thick] (3.5,3.5) circle (0.33);
+\draw[red,thick] (4.5,3.5) circle (0.33);
+\draw[red,thick] (3.5,4.5) circle (0.33);
+\node[right] at (14.2,3.5) {\scriptsize row $j=3$: $\varphi^4=1+s^{-4}$};
+\node[right] at (14.2,6.5) {\scriptsize row $j=6$: $\varphi^7$};
+\node[right] at (14.2,0.5) {\scriptsize row $j=0$: $\varphi=1+s^{-1}$};
+\end{tikzpicture}
+\caption{The Sierpinski torus $z^{(3)}$ ($p=7$). Black cells are ones; row $j$ is drawn above row $j-1$, and column $i$
+runs left to right. The framed $7\times7$ block is one period; the grey copy on the right is the next horizontal
+period. Read upwards from row $0$, each cell is the sum mod $2$ of the cell below it and the cell below-right (the circled
+three-dot pattern at $(3,3),(4,3),(3,4)$ has values $1,0,1$). Pascal's triangle mod $2$ grows to the left from the
+ones in column $i=0$ (rows $0$--$5$) and wraps around. Row $3$ consists of two isolated ones, three apart in one direction and four in the other.}
+\label{fig:torus}
+\end{figure}
+
+The next lemma is the ``rich'' half of the building block. A \emph{unit window} of length $L$ is a word
+$e_k\in\F_2^L$ ($1\le k\le L$) with a single $1$, in slot $k$.
+
+\begin{lemma}[unit windows]\label{lem:unit}
+Let $L\ge1$ with $4L\le p$. For each $k\in\{1,\dots,L\}$ some point $y\in O_m$ satisfies
+$(y(0,0),\dots,y(L-1,0))=e_k$, and some point of $O_m$ is zero on these $L$ cells.
+\end{lemma}
+\begin{proof}
+Let $2^a$ be the least power of $2$ with $2^a\ge L$. Then $2^a<2L\le p-2L$. Row $j=2^a-1$ of $z^{(m)}$ is
+$\varphi^{2^a}=1+s^{-2^a}$ (Frobenius, and $2^a<p$ so there is no wrap). It has ones at columns $0$ and $-2^a$ only. These are $2^a\ge L$
+apart going left from $0$ and $p-2^a\ge 2L$ apart going right. So the window of $L$ consecutive columns starting at column
+$-(k-1)$ contains the $1$ at column $0$, in slot $k$, and not the other. The window starting at column $1$ contains neither.
+Translating this row to row $0$ and this column to column $0$ gives the required points of $O_m$.
+\end{proof}
+\inwords{a large Sierpinski torus contains a row with two ones far apart, and sliding a window along that row shows
+every single-one window and the zero window.}
+
+\begin{example}
+For $m=3$, $p=7$, row $3$ is $\varphi^4=1+s^{-4}=1+s^3$, i.e.\ \texttt{1001000}. Its cyclic windows of length $3$
+starting at columns $0,1,2,4$ are \texttt{100}, \texttt{001}, \texttt{010}, \texttt{000}: all three unit windows and
+the zero window occur. (Here $4L=12>7$, so the lemma does not apply, but the conclusion holds anyway.) For $m=5$, $p=31$,
+$L=4$: row $3$ is $1+s^{-4}$, with ones at columns $0$ and $27$, and the cyclic gaps between them are $4$ and $27$.
+\end{example}
+
+\paragraph{Caution: row coordinates.} Unit windows must be taken in a \emph{row}, not in a square box. In box coordinates an
+isolated $1$ in the interior is not admissible: if $x(i,j)=1$ and $x(i-1,j)=0$ then $x(i-1,j+1)=1$. Lemma~\ref{lem:FS}(3)
+is what allows us to work with rows only.
+
+\begin{lemma}[small windows are usually zero]\label{lem:window}
+Let $y$ be uniformly distributed on $O_m$, and $L\ge1$. Then
+\[ \varepsilon_m(L):=\Prob\bigl[(y(0,0),\dots,y(L-1,0))\ne0\bigr]\ \le\ \frac{L\,(3^m-1-2^m)}{p^2}+\frac1p\ \le\ 5L\,(3/4)^m . \]
+In particular $\Prob[y(0,0)=1]=d_m$.
+\end{lemma}
+\begin{proof}
+The map $(\Z/p)^2\to O_m$, $v\mapsto\sigma_vz^{(m)}$, is onto, and its fibres are cosets of the stabiliser, all of the same size. So
+$y$ has the law of $\sigma_vz^{(m)}$ with $v$ uniform in $(\Z/p)^2$. In other words, the window sits at a uniformly random place on the
+torus. A window in one of the rows $\varphi^n$ with $n\le p-1$ is nonzero only if one of its $L$ cells is a $1$. These rows hold
+$3^m-1-2^m$ ones in total (Lemma~\ref{lem:torusbasic}(b)), so the union bound gives the first term. The single row $\varphi^p$
+contributes at most $1/p$. For the constant, $3^m/(2^m-1)^2\le\frac{16}{9}(3/4)^m$ and $1/p\le 2\cdot 2^{-m}\le 2(3/4)^m$, and
+$\frac{16}9+2<5$.
+\end{proof}
+\noindent For example, $L=1$ gives $\varepsilon_m(1)=d_m$, which is $0.667, 0.490, 0.250, 0.135, 0.0423$ for $m=2,3,5,7,11$.
+These match $(3^m-3)/(2^m-1)^2$ and track $(3/4)^m=0.563,0.422,0.237,0.133,0.0422$. The constant $5$ cannot simply be dropped: for $m=7$,
+$d_7=0.1354>(3/4)^7=0.1335$.
+
+\section{The measure and the main theorem}\label{sec:proof}
+
+\paragraph{Motivation.} One torus orbit gives an ergodic invariant measure, but its support is a finite set. A finite sum
+of independent torus orbits is again supported on finitely many points. To reach full support we need infinitely many
+tori. Two problems arise: the infinite sum must converge, and it must stay ergodic. Sparseness (Lemma~\ref{lem:window})
+takes care of the first, and coprime periods take care of the second.
+
+\begin{definition}[the measure $\nu$]\label{def:nu}
+Fix distinct primes $m_1<m_2<\cdots$ (for instance all primes). Put $p_i=2^{m_i}-1$ and $O_i=O_{m_i}$. Let $y_1,y_2,\dots$ be
+independent, with $y_i$ uniformly distributed on the finite set $O_i$. Let
+\[ Y=\sum_{i\ge1}y_i \quad\text{(coordinatewise, mod 2)},\qquad \nu=\text{law of }Y . \]
+\end{definition}
+
+\begin{example}
+With $m_1=2$, $m_2=3$, the first two summands are a uniform point of the $3$-point orbit of Example~\ref{ex:m2} and an independent uniform point of
+the $49$-point orbit of Example~\ref{ex:m3}. By Lemma~\ref{lem:window}, the probability that $y_i(0,0)=1$ is $d_{m_i}$:
+$2/3$, $24/49$, $240/961\approx0.250$, $\dots$. These numbers are summable, so only finitely many $y_i$ are nonzero at the origin.
+\end{example}
+
+\keybox{
+\begin{theorem}\label{thm:main}\
+$\nu$ is a well-defined Borel probability measure on $X$ which is
+\begin{enumerate}
+\item invariant under every shift $\sigma_v$, $v\in\Z^2$;
+\item ergodic;
+\item of full support on $X$;
+\item not Haar measure. In fact $\nu\{x:x(0,0)=1\}\ne\frac12$.
+\end{enumerate}
+Hence the answer to Question 14.2 is \emph{no}.
+\end{theorem}}
+\inwords{adding up, mod $2$, independent random translates of sparser and sparser Pascal-triangle tori with coprime periods
+gives an ergodic measure of full support that is not Haar.}
+
+\ideabox{(i) Each torus is nonzero on a fixed cell with probability about $(3/4)^m$, a summable sequence. So by
+Borel--Cantelli the sum is locally finite. (ii) The joint law of $(y_1,y_2,\dots)$ is the Haar measure of a profinite
+``odometer'' $\prod_i O_i$. The periods are pairwise coprime, so by the Chinese remainder theorem $\Z^2$ acts on it with a
+dense orbit, hence ergodically, and $\nu$ is a factor of it. (iii) Given a target word $w$ in a row window of length $L$, fix the small tori arbitrarily. Then use
+$L$ large tori, each supplying one unit window or the zero window, to correct the sum to $w$. The remaining tori are all
+zero on the window with positive probability. (iv) A one-line computation of $\nu\{x(0,0)=1\}$ shows $\nu\ne$ Haar.}
+
+\begin{proof}[Proof of well-definedness and (1)]
+Fix a cell $u\in\Z^2$. By Lemma~\ref{lem:window} and invariance of the law of each $y_i$,
+$\sum_i\Prob[y_i(u)\ne0]=\sum_i d_{m_i}\le\frac{16}9\sum_i(3/4)^{m_i}<\infty$. By Borel--Cantelli, almost surely only finitely many
+$y_i(u)$ are nonzero. There are countably many cells, so almost surely the series converges at every cell (the partial sums are
+eventually constant). The partial sums $y_1+\dots+y_N$ lie in the group $X$, and $X$ is closed in the product topology. So the limit
+$Y$ lies in $X$, $Y$ is a measurable function of $(y_i)$, and $\nu$ is a Borel probability on $X$.
+\emph{This is where the density bound $(3/4)^m$ is used.}
+For (1): $\sigma_v Y=\sum_i\sigma_vy_i$, the $\sigma_vy_i$ are independent, and each is again uniform on $O_i$. So $\sigma_vY$ has law
+$\nu$.
+\end{proof}
+
+\begin{proof}[Proof of (2): ergodicity]
+Let $\Lambda_i=\{v:\sigma_vz^{(m_i)}=z^{(m_i)}\}$. Then $O_i\cong\Z^2/\Lambda_i$ via $v\mapsto\sigma_vz^{(m_i)}$, and the uniform
+measure on $O_i$ is the Haar measure of this finite group. By Lemma~\ref{lem:torusbasic}(a), $|\Z^2/\Lambda_i|$ divides
+$p_i^2$. For distinct primes $m,m'$ we have $\gcd(2^m-1,2^{m'}-1)=2^{\gcd(m,m')}-1=1$. So the orders $|O_i|$ are pairwise coprime.
+\emph{This is the only place where the primality of the $m_i$ is used.}
+
+\emph{Claim: $\Z^2$ maps onto $G_n:=\prod_{i\le n}\Z^2/\Lambda_i$ for every $n$.} Let $H$ be the image, and $q_i=|O_i|$. By the Chinese
+remainder theorem choose integers $c_i\equiv1 \pmod{q_i}$ and $c_i\equiv0 \pmod{q_k}$ for $k\ne i$. Given $g_i\in O_i$, pick $v$ with
+image $g_i$ in the $i$-th factor. Then $c_iv\in\Z^2$ has image $(0,\dots,g_i,\dots,0)$. So $H$ contains each factor, and $H=G_n$.
+
+Hence the image of $\Z^2$ is dense in the compact group $G=\prod_iO_i$ (product topology). The joint law of $(y_i)$ is the Haar
+measure $m_G$ (a product of uniform measures), and $\Z^2$ acts by translation. A translation action of a dense subgroup of a
+compact group is uniquely ergodic, with $m_G$ the only invariant probability. In particular it is ergodic. Let $G_0\subset G$
+be the set where the series $\sum_ig_i$ converges at every cell. $G_0$ is invariant and has full measure, and
+$\pi(g)=\sum_ig_i$ satisfies $\pi\circ\sigma_v=\sigma_v\circ\pi$ on it, with $\pi_*m_G=\nu$. If $A\subset X$ is an invariant
+Borel set, then $\pi^{-1}A$ is an invariant Borel subset of $G_0$, so $\nu(A)=m_G(\pi^{-1}A)\in\{0,1\}$.
+\end{proof}
+\begin{remark}
+Coprimality is essential to this argument. If two equal tori were used, the set $\{g:g_1=g_2\}$ would be an invariant
+set of measure $1/|O_1|$, and the odometer would not be ergodic.
+\end{remark}
+
+\begin{proof}[Proof of (3): full support]
+By Lemma~\ref{lem:FS}(3) it suffices to fix $L\ge1$ and $w\in\F_2^L$ and show that the row-$0$ window
+$W(x)=(x(0,0),\dots,x(L-1,0))$ satisfies $\Prob[W(Y)=w]>0$. Since $m_i\to\infty$, choose $N$ so large that
+\begin{itemize}
+\item among $1,\dots,N$ there is a set $D$ of exactly $L$ indices $i$ with $4L\le p_i$, say $D=\{i_1,\dots,i_L\}$; and
+\item $\sum_{i>N}5L(3/4)^{m_i}<1$.
+\end{itemize}
+\emph{Small tori.} For $i\le N$, $i\notin D$, fix any $a_i\in O_i$, and let $u_0=\sum W(a_i)$. Let $E_1$ be the event $\{y_i=a_i$
+for all these $i\}$. It has positive probability. (We cannot ask these tori to be zero on the window: by
+Example~\ref{ex:m2}, the torus with $p=3$ has no zero window of length $\ge2$.)
+\emph{Correcting tori.} For $k=1,\dots,L$, use Lemma~\ref{lem:unit} to choose $b_{i_k}\in O_{i_k}$ with $W(b_{i_k})=e_k$
+if slot $k$ of $w+u_0$ is $1$, and $W(b_{i_k})=0$ otherwise. Then $\sum_kW(b_{i_k})=w+u_0$. Let $E_2=\{y_{i_k}=b_{i_k}$ for all $k\}$,
+again of positive probability. \emph{This is where unit windows are used.}
+\emph{Tail.} Let $E_3=\{W(y_i)=0$ for all $i>N\}$. By Lemma~\ref{lem:window},
+$\Prob[E_3]\ge1-\sum_{i>N}\varepsilon_{m_i}(L)\ge 1-\sum_{i>N}5L(3/4)^{m_i}>0$. \emph{This is the second use of the density
+bound.}
+The three events involve disjoint sets of the independent $y_i$, so $\Prob[E_1\cap E_2\cap E_3]>0$. On this event
+$W(Y)=u_0+(w+u_0)+0=w$.
+\end{proof}
+
+\begin{proof}[Proof of (4): $\nu$ is not Haar]
+\emph{Haar side.} The function $\chi(x)=(-1)^{x(0,0)}$ is a continuous character of the compact group $X$. It is nontrivial,
+since $z^{(m)}(0,0)=1$. For a nontrivial character, invariance of Haar measure $\lambda_X$ gives
+$\int\chi\,d\lambda_X=\chi(g)\int\chi\,d\lambda_X$ with $\chi(g)\ne1$ for some $g$, so $\int\chi\,d\lambda_X=0$. That is,
+$\lambda_X\{x(0,0)=1\}=\frac12$.
+\emph{$\nu$ side.} $Y(0,0)$ is the sum mod $2$ of the independent bits $y_i(0,0)$, with $\Prob[y_i(0,0)=1]=d_{m_i}$, and
+almost surely only finitely many are nonzero. By independence and dominated convergence,
+\[ \E\bigl[(-1)^{Y(0,0)}\bigr]=\prod_{i\ge1}(1-2d_{m_i}),\qquad \nu\{x(0,0)=1\}=\tfrac12\Bigl(1-\prod_{i\ge1}(1-2d_{m_i})\Bigr). \]
+Each factor is nonzero: $d_m$ has odd denominator $p^2$, so $d_m\ne\frac12$. Moreover $\sum_id_{m_i}<\infty$. So the product converges to a
+nonzero number, and $\nu\{x(0,0)=1\}\ne\frac12$.
+\end{proof}
+\noindent For instance, with $m_1=2,m_2=3$ the first two factors are $1-\frac43=-\frac13$ and $1-\frac{48}{49}=\frac1{49}$.
+The product is small but not zero.
+
+\begin{proposition}[further properties]\label{prop:extra}\
+(a) $\nu$ has discrete spectrum: $L^2(\nu)$ is spanned by eigenfunctions of the $\Z^2$-action.
+(b) For every $v\in\Z^2$, the entropy $h_\nu(\sigma_v)$ is $0$. In contrast $h_{\lambda_X}(\sigma_{(1,0)})\ge\log2$. This gives a
+second proof that $\nu\ne\lambda_X$.
+(c) $\nu$ is non-atomic.
+(d) $\nu$ is not totally ergodic: for some $q\ge1$ (odd), $\sigma_{(q,0)}$ is not ergodic for $\nu$.
+\end{proposition}
+\begin{proof}
+(a) On $L^2(G,m_G)$ the characters of $G$ form an orthonormal basis of eigenfunctions. Distinct characters restrict
+to distinct characters of the dense subgroup $\Z^2$, so every eigenspace is one-dimensional. The map $f\mapsto f\circ\pi$
+embeds $L^2(\nu)$ as a closed invariant subspace $V$. The orthogonal projection onto $V$ commutes with the action, so it maps each
+one-dimensional eigenspace into itself. So each character lies in $V$ or is orthogonal to $V$, and $V$ is spanned by
+the characters it contains.
+(b) For each $v$, $\sigma_v$ acts on $G$ as a translation, which is an isometry for an invariant metric. So its topological
+entropy, and hence $h_{m_G}(\sigma_v)$, is $0$. Entropy does not increase under factors, so $h_\nu(\sigma_v)=0$.
+For Haar measure: for nonzero $c\in\F_2^L$ the character $x\mapsto(-1)^{\sum_kc_kx(k,0)}$ is nontrivial (by Lemma~\ref{lem:FS}(1)),
+so it has integral $0$. Hence the row-$0$ process under $\lambda_X$ is i.i.d.\ fair bits. It is a factor of
+$(X,\lambda_X,\sigma_{(1,0)})$ of entropy $\log2$.
+(c) An ergodic invariant measure with an atom is the uniform measure on a finite orbit, whose support is finite. But $X$ is infinite
+and $\nu$ has full support.
+(d) $\nu$ is not a point mass, so by (a) there is a nonconstant eigenfunction $f$, with eigenvalue a character $\chi$ of $\Z^2$. Then
+$f\circ\pi$ is an eigenfunction on $G$ with the same $\chi$. Its expansion in characters of $G$ can only involve characters
+restricting to $\chi$, so $\chi$ is the restriction of a character of $G$. Such a character factors through some finite $G_n$, so it has odd order $q$
+dividing $\prod_{i\le n}|O_i|$. Then $f\circ\sigma_{(q,0)}=f$ with $f$ nonconstant.
+\end{proof}
+
+\noindent The next remark shows that $\nu$ is not ergodic for the horizontal shift alone, so it does not bear on Pivato's conjecture
+(Section~\ref{sec:pivato}).
+
+\begin{remark}[$\nu$ is not $\sigma_{(1,0)}$-ergodic]\label{rem:sigma1}
+Let $H\le G$ be the closure of the subgroup generated by the image of
+$(1,0)$. By the coprimality argument above, $H=\prod_iH_i$ with $H_i$ the cyclic subgroup of $O_i$ generated by
+$\sigma_{(1,0)}$. The $\sigma_{(1,0)}$-invariant $\sigma$-algebra of $(G,m_G)$ is generated by the coset map $G\to G/H$. Given the coset, the $g_i$
+are independent and uniform on cosets of $H_i$. All points of such a coset have as row $0$ horizontal translates of one
+fixed row $b_i$ of $z^{(m_i)}$. So $(g_i)(0,0)=1$ with conditional probability $w_i/p_i$, where $w_i$ is the weight of that row.
+By the Birkhoff theorem for $\sigma_{(1,0)}$ on $G$, the $\sigma_{(1,0)}$-invariant function
+$A(x)=\limsup_N\frac1N\sum_{n<N}x(n,0)$ satisfies, for $m_G$-a.e.\ $g$,
+\[ A(\pi(g))=\tfrac12\Bigl(1-\prod_i\bigl(1-2w_i/p_i\bigr)\Bigr). \]
+Each factor is nonzero ($p_i$ odd), and $\sum_iw_i/p_i<\infty$ almost surely (its expectation is $\sum_i d_{m_i}$). So the product is almost surely
+nonzero. (If $H_i$ has order less than $p_i$, the row has period $|H_i|$ and the same density.) Take any $i_0$ with $m_{i_0}\ge3$. Then rows of weight $2$ ($\varphi^1$) and $4$ ($\varphi^3$) both occur in $z^{(m_{i_0})}$, each with
+positive conditional probability, independently of the other factors. So $A\circ\pi$ is not a.e.\ constant, and $A$ is a nonconstant
+$\sigma_{(1,0)}$-invariant function in $L^1(\nu)$. (Example~\ref{ex:m2} shows why $m\ge3$ is needed: for $p=3$ every row is a shift of
+every other.)
+\end{remark}
+
+\paragraph{Where each hypothesis is used.}
+\begin{center}
+\begin{tabular}{ll}
+\textbf{Ingredient} & \textbf{Used for}\\\hline
+$p=2^m-1$ and Frobenius, $\varphi^{p+1}=\varphi$ (Lemma~\ref{lem:wrap}) & the torus is periodic and lies in $X$\\
+density $d_m\le\frac{16}{9}(3/4)^m$, window bound $5L(3/4)^m$ & convergence of $\sum y_i$; the tail event $E_3$\\
+$m_i$ distinct primes $\Rightarrow$ coprime orbit sizes & ergodicity (CRT, dense orbit in $G$)\\
+unit windows in a row (Lemma~\ref{lem:unit}) & full support (correcting tori)\\
+$p$ odd, so $d_m\ne\frac12$ & $\nu\ne$ Haar\\
+factor of a group rotation & discrete spectrum, zero entropy\\
+\end{tabular}
+\end{center}
+
+\section{A second proof: Baire category}\label{sec:K}
+
+A non-constructive route was refereed separately but not
+formalized. We sketch it because it shows that such measures are \emph{typical} in a natural space, not isolated
+examples.
+
+\paragraph{One-sided model.} Let $X_1=\F_2^{\N}$ (sequences $(x_k)_{k\ge1}$) with the two commuting maps $T=\sigma$ (left shift) and
+$T+1=\mathrm{id}+\sigma$. The map $x\mapsto(x(i,0))_{i\ge1}$ carries $\sigma_{(1,0)}$ to $\sigma$ and $\sigma_{(0,1)}$ to $\mathrm{id}+\sigma$,
+by \eqref{eq:rowrule}. This makes $X$ the natural extension of $(X_1;\sigma,\mathrm{id}+\sigma)$. Invariant measures correspond
+bijectively, and ergodicity, full support (Lemma~\ref{lem:FS}) and being Haar transfer in both directions. Let $\mathcal K$ be the weak* closure of the uniform measures
+$\rho_w$ on finite orbits of purely periodic points $w\in X_1$. It is a compact metrizable space, hence a Baire space.
+
+\begin{theorem}[Theorem K]\label{thm:K}\
+The measures in $\mathcal K$ that are ergodic, have full support and satisfy $h_\mu(\sigma)=0$ form a dense $G_\delta$ subset of
+$\mathcal K$. Their lifts to $X$ are ergodic, invariant, of full support and not Haar.
+\end{theorem}
+\noindent\emph{Sketch.} Ergodic measures form a $G_\delta$, and they are dense in $\mathcal K$ because every $\rho_w$ is ergodic. The set
+$\{h_\mu(\sigma)<1/n\}$ is open because $\sigma$ is expansive, and it contains every $\rho_w$. Full support is the countable
+intersection, over cylinders $C$, of the open sets $\{\mu(C)>0\}$. The only non-formal step is that each of these is dense. This is the
+same mechanism as Lemmas~\ref{lem:unit} and~\ref{lem:window}. Given a periodic $w$ and a cylinder $C$ on the first $L$ coordinates, add to $w$
+periodic points $v_i$ obtained by applying the Frobenius map $j$ times to a short periodic sequence and then shifting. Each $v_i$ has the unit
+window $e_i$ on $[1,L]$, and $w'=w+\sum v_i\in C$. Moreover the laws of the first $L'$ coordinates under $\rho_{w'}$ and under $\rho_w$
+differ in total variation by at most $L\,L'(3/4)^j$, by the same Lucas-theorem count. So $\rho_{w'}$ is close to $\rho_w$ and charges $C$.
+The Baire category theorem gives a measure with all three properties. Under the lift, zero entropy rules out Haar, since Haar has
+entropy $\log 2$ for $\sigma_{(1,0)}$ (Proposition~\ref{prop:extra}(b)).
+\emph{Referee's precision:} the statement ``zero entropy in every direction'' for the lift needs a separate one-sided factor
+for each cone of directions (mixed signs included). The referee supplied this. It is not needed for Question~14.2.
+
+\noindent Compared with Theorem~\ref{thm:main}, Theorem~\ref{thm:K} gives no explicit measure, and it is not known whether its generic
+measures are totally ergodic or $\sigma_{(1,0)}$-ergodic.
+
+\section{A strengthening: positive entropy does not force Haar either}\label{sec:posent}
+
+\noindent Refereeing and Lean status of this section: Section~\ref{sec:checked}.
+
+\paragraph{Motivation.} The measure $\nu$ has zero entropy for every shift (Proposition~\ref{prop:extra}(b)), and most rigidity
+theorems for $X$ assume positive entropy (Section~\ref{sec:checked}). So one may ask whether Question~14.2 becomes ``yes'' once
+positive entropy is added. Here entropy must mean the entropy of a single shift $\sigma_v$: the entropy of the whole $\Z^2$-action
+is $0$ for every invariant measure on $X$, because an $n\times n$ box carries at most $2^{2n-1}$ patterns (Lemma~\ref{lem:FS}(2)). The answer stays no. We add to a sample of $\nu$
+an independent sample of a known ergodic, positive-entropy, non-Haar measure $\mu_{\mathrm E}$. Then $\nu$ supplies full support,
+$\mu_{\mathrm E}$ supplies entropy, and ergodicity survives because the two measures share no eigenvalue except $1$.
+
+\begin{definition}[four pieces of $X$ and the measure $\mu_{\mathrm E}$]\label{def:pieces}
+Let $C=\{0,1\}^2$, a set of representatives of $\Z^2/2\Z^2$; sums of elements of $C$ are read mod $2$. For $c\in C$ let
+\[ X^{(c)}=\{x\in X:\ x(c+2m)=0\ \text{ for all } m\in\Z^2\}, \]
+a closed subgroup of $X$, with Haar measure $\lambda^{(c)}$. Put
+\[ \mu_{\mathrm E}=\tfrac14\sum_{c\in C}\lambda^{(c)},\qquad \mu=\mu_{\mathrm E}*\nu=\text{law of }\xi+Y, \]
+where $\xi\sim\mu_{\mathrm E}$ and $Y\sim\nu$ (Definition~\ref{def:nu}) are independent, and the sum is coordinatewise mod $2$.
+\end{definition}
+\noindent $X^{(0)}$ is the subgroup $Y$ of Einsiedler \cite[p.~322]{E04}, who also states the isomorphism of
+Lemma~\ref{lem:spread}(a) (as read by the agent that found this construction; the referee did not recheck the source). The law of row $0$ under $\mu_{\mathrm E}$ is the measure of Sablik's Example~4.3 (see ``Credit'' below).
+
+\begin{lemma}[spreading]\label{lem:spread}\
+(a) The map $\iota:X\to X^{(0)}$, $\iota(y)(2m)=0$ and $\iota(y)(2m+e)=y(m)$ for $e\in\{(1,0),(0,1),(1,1)\}$, is an isomorphism of
+topological groups with $\sigma_{2n}\circ\iota=\iota\circ\sigma_n$. Hence $\iota_*\lambda_X=\lambda^{(0)}$.
+(b) $\sigma_e X^{(c)}=X^{(c+e)}$ and $(\sigma_e)_*\lambda^{(c)}=\lambda^{(c+e)}$, so $\Z^2$ permutes the four pieces simply transitively.
+(c) Distinct pieces meet only in $\{0\}$, a $\lambda^{(c)}$-null set.
+\end{lemma}
+\begin{proof}
+(a) Let $x\in X^{(0)}$. The rule at $2m$ reads $0+x(2m+(1,0))+x(2m+(0,1))=0$. The rule at $2m+(1,0)$ reads
+$x(2m+(1,0))+0+x(2m+(1,1))=0$. So all three nonzero cells of the block at $2m$ equal $y(m):=x(2m+(1,0))$, and $x=\iota(y)$.
+Conversely, $\iota(y)$ satisfies the rule at $2m$ and $2m+(1,0)$ by the same lines, at $2m+(0,1)$ as $y(m)+y(m)+0=0$, and at
+$2m+(1,1)$ as $y(m)+y(m+(1,0))+y(m+(0,1))=0$, which is exactly $y\in X$. The rest is direct.
+(b) If $x\in X^{(c)}$ then $\sigma_ex$ vanishes on $c-e+2\Z^2=c+e+2\Z^2$; apply $\sigma_{-e}$ for the reverse inclusion. $\sigma_e$ is a group
+isomorphism between the pieces, so it carries Haar to Haar.
+(c) If $x=\iota(y)$ also vanishes on another coset, then $y=0$ by the definition of $\iota$. Translate by (b). Each $X^{(c)}\cong X$ is
+infinite, so $\lambda^{(c)}$ has no atoms.
+\end{proof}
+
+\begin{example}\label{ex:spread}
+Take $y=z^{(2)}$, whose row $0$ is $1\,0\,1$ (Example~\ref{ex:m2}). Rows $0$ and $1$ of $\iota(y)$, for columns $0,\dots,5$ (period $6$), are
+$0\,1\,0\,0\,0\,1$ and $1\,1\,0\,0\,1\,1$. Indeed \eqref{eq:rowrule} gives $0+1,\ 1+0,\ 0+0,\ 0+0,\ 0+1,\ 1+0 = 1,1,0,0,1,1$. Row $0$ vanishes at
+even columns, and row $1$ has equal pairs in columns $\{2k,2k+1\}$. Row $1$ of $\iota(y)$ is row $0$ of $\sigma_{(0,1)}\iota(y)\in X^{(0,1)}$, and
+it lies in the set $\{x_{2k}=x_{2k+1}\}$ that carries Sablik's $\rho$ (see ``Credit'' below). Row $0$ lies in $\{x_{2k}=0\}$, the image of that set
+under $\Phi=\mathrm{id}+\sigma$ ($\sigma$ the shift of a row by one column): if $x_{2k}=x_{2k+1}$ for all $k$, then $(\Phi x)_{2k}=x_{2k}+x_{2k+1}=0$.
+\end{example}
+
+\begin{lemma}[Haar measure is mixing]\label{lem:mix}\
+The $\Z^2$-action on $(X,\lambda_X)$ is mixing. Hence for every subgroup $\Gamma\le\Z^2$ of finite index (in particular $2\Z^2$) the only
+eigenfunctions of the $\Gamma$-action on $(X,\lambda_X)$ are the constants.
+\end{lemma}
+\begin{proof}
+Every continuous character of $X$ is the restriction of some $\chi_a(x)=(-1)^{\sum_ua(u)x(u)}$ with $a:\Z^2\to\F_2$ finitely supported.
+Identify $a$ with the Laurent polynomial $\sum_u a(u)t_1^{u_1}t_2^{u_2}$. Then $\chi_a$ is trivial on $X$ if and only if $a$ is a multiple of
+$1+t_1+t_2$ (see \cite[Section~2]{E04}). So the characters of $X$ correspond to elements of
+$R=\F_2[t_1^{\pm1},t_2^{\pm1}]/(1+t_1+t_2)\cong\F_2[t_1^{\pm1},(1+t_1)^{-1}]\subset\F_2(t_1)$, a domain, and $\chi_a\circ\sigma_n=\chi_{t^na}$ with
+$t^n=t_1^{n_1}t_2^{n_2}$. For $a\ne0$ in $R$, $t^na=t^{n'}a$ forces $t_1^{k_1}(1+t_1)^{k_2}=1$ in $\F_2(t_1)$ with $k=n-n'$, so $k=0$, as
+$t_1$ and $1+t_1$ are distinct primes of $\F_2[t_1]$. A nontrivial character has integral $0$ (proof of Theorem~\ref{thm:main}(4)), so for
+nontrivial characters $\chi_a,\chi_b$ the correlation $\int\chi_a\circ\sigma_n\,\overline{\chi_b}\,d\lambda_X$ is $1$ for at most one $n$ and $0$
+otherwise. Characters span a dense subspace of $L^2$, so the action is mixing: $\langle g\circ\sigma_n,h\rangle\to\int g\,d\lambda_X\,\overline{\int h\,d\lambda_X}$
+as $|n|\to\infty$, for all $g,h\in L^2(\lambda_X)$.
+Now let $f\ne0$ satisfy $f\circ\sigma_n=\psi(n)f$ for all $n\in\Gamma$. Since $\Gamma$ has finite index it is infinite, so $n$ can tend to
+infinity inside $\Gamma$, and along such $n$ mixing gives $\langle f\circ\sigma_n,f\rangle\to|\int f\,d\lambda_X|^2$. But
+$|\langle f\circ\sigma_n,f\rangle|=|\psi(n)|\,\|f\|_2^2=\|f\|_2^2$ for every $n\in\Gamma$. Hence $|\langle f,1\rangle|=|\int f\,d\lambda_X|=\|f\|_2=\|f\|_2\|1\|_2$.
+This is equality in the Cauchy--Schwarz inequality, so $f$ is a.e.\ a constant multiple of $1$ (and then $\psi=1$).
+\end{proof}
+
+\begin{lemma}[properties of $\mu_{\mathrm E}$]\label{lem:muE}\
+(a) $\mu_{\mathrm E}$ is invariant and ergodic for $\Z^2$.
+(b) Every eigenvalue $\psi$ of $(X,\mu_{\mathrm E},\Z^2)$ satisfies $\psi(2n)=1$ for all $n$, so $\psi^2=1$. Conversely, each character
+$n\mapsto(-1)^{a\cdot n}$, $a\in C$, is an eigenvalue.
+(c) $h_{\mu_{\mathrm E}}(\sigma_n)=\frac12h_{\lambda_X}(\sigma_n)$ for every $n\in\Z^2$.
+(d) $h_{\lambda_X}(\sigma_{(1,0)})=h_{\lambda_X}(\sigma_{(0,1)})=\log2$.
+\end{lemma}
+\begin{proof}
+(a) Invariance follows from Lemma~\ref{lem:spread}(b). Let $A$ be an invariant Borel set. It is $2\Z^2$-invariant, and $(X^{(0)},\lambda^{(0)},2\Z^2)$
+is isomorphic via $\iota$ to $(X,\lambda_X,\Z^2)$, which is ergodic by Lemma~\ref{lem:mix}. So $\lambda^{(0)}(A)\in\{0,1\}$. Moreover
+$\lambda^{(c)}(A)=\lambda^{(0)}(\sigma_c^{-1}A)=\lambda^{(0)}(A)$, so all four values agree and $\mu_{\mathrm E}(A)\in\{0,1\}$.
+\emph{This is where transitivity is used:} an average over pieces that are not permuted transitively would not be ergodic.
+(b) Let $f\ne0$ with $f\circ\sigma_n=\psi(n)f$. Choose $c$ with $f\ne0$ on a set of positive $\lambda^{(c)}$-measure. Since
+$\lambda^{(c)}\le4\mu_{\mathrm E}$ and $X^{(c)}$ is $\sigma_{2n}$-invariant, $f$ is a $2\Z^2$-eigenfunction for $\lambda^{(c)}$ with eigenvalue
+$\psi|_{2\Z^2}$. By Lemma~\ref{lem:spread} and Lemma~\ref{lem:mix} this forces $\psi(2n)=1$. Conversely,
+$f_a=\sum_{c\in C}(-1)^{a\cdot c}\mathbf 1_{X^{(c)}}$ is well defined $\mu_{\mathrm E}$-a.e.\ by Lemma~\ref{lem:spread}(c), and
+$f_a\circ\sigma_e=(-1)^{a\cdot e}f_a$ by Lemma~\ref{lem:spread}(b).
+(c) We use standard facts: $h(T^k)=k\,h(T)$; entropy is affine on invariant measures; isomorphic systems have equal entropy. For
+$n\ne0$, $h_{\mu_{\mathrm E}}(\sigma_n)=\frac12h_{\mu_{\mathrm E}}(\sigma_{2n})$. Each $\lambda^{(c)}$ is $\sigma_{2n}$-invariant, so by affinity
+$h_{\mu_{\mathrm E}}(\sigma_{2n})=\frac14\sum_ch_{\lambda^{(c)}}(\sigma_{2n})$. The map $\sigma_c$ carries $\lambda^{(0)}$ to $\lambda^{(c)}$ and commutes
+with $\sigma_{2n}$, and $\iota$ conjugates $\sigma_n$ on $\lambda_X$ to $\sigma_{2n}$ on $\lambda^{(0)}$. So every term equals $h_{\lambda_X}(\sigma_n)$.
+(d) \emph{Upper bound.} Let $P_r$ be the partition of $X$ by the pattern on $\{0\}\times[-r,r]$. The column rule
+$x(i+1,j)=x(i,j)+x(i,j+1)$ shows that column $i$ on $[a,b)$ determines column $i+1$ on $[a,b-1)$. So the pattern on $[0,k)\times[-r,r]$,
+which is what $\bigvee_{i<k}\sigma_{(1,0)}^{-i}P_r$ records, is a function of column $0$ on $[-r,r+k)$: at most $2^{2r+k}$ patterns. Hence
+$h(\sigma_{(1,0)},P_r)\le\log2$. The $P_r$ increase and generate, so $h_{\lambda_X}(\sigma_{(1,0)})\le\log2$.
+\emph{Lower bound.} The row-$0$ map $X\to\F_2^\Z$ is a continuous homomorphism, onto by Lemma~\ref{lem:FS}(1). So it carries $\lambda_X$ to Haar
+measure on $\F_2^\Z$: row $0$ is i.i.d.\ fair bits. The $\sigma_{(1,0)}$-name of the partition by $x(0,0)$ over $k$ steps is row $0$ on
+$[0,k)$, which has entropy $k\log2$. \emph{Vertical shift.} The swap $(i,j)\mapsto(j,i)$ preserves the defining rule, so it is a continuous
+automorphism of $X$; it preserves $\lambda_X$ and conjugates $\sigma_{(1,0)}$ to $\sigma_{(0,1)}$.
+\end{proof}
+
+\keybox{
+\begin{theorem}\label{thm:posent}(Lean status: Section~\ref{sec:checked})\
+$\mu=\mu_{\mathrm E}*\nu$ is a Borel probability measure on $X$ which is
+\begin{enumerate}
+\item invariant under every shift $\sigma_v$;
+\item ergodic;
+\item of full support on $X$;
+\item of entropy $h_\mu(\sigma_v)=\frac12h_{\lambda_X}(\sigma_v)$ for every $v\in\Z^2$; in particular
+$h_\mu(\sigma_{(1,0)})=h_\mu(\sigma_{(0,1)})=\frac12\log2>0$;
+\item not Haar measure.
+\end{enumerate}
+So the answer to Question 14.2 stays \emph{no} if positive entropy for both unit shifts is added to the hypotheses.
+\end{theorem}}
+\inwords{adding an independent sample of the positive-entropy measure $\mu_{\mathrm E}$ to the zero-entropy measure $\nu$ keeps full
+support (from $\nu$) and ergodicity (the eigenvalues of the two measures have order dividing $2$ and odd order), and the sum has exactly half of
+Haar's entropy in every direction (from $\mu_{\mathrm E}$).}
+
+\ideabox{(i) Full support is inherited from $\nu$ by Fubini. (ii) $\mu$ is a factor of the product $\mu_{\mathrm E}\times\nu$. Since $\nu$ has
+discrete spectrum, an invariant function of the product expands in eigenfunctions of $\nu$, and each coefficient is an eigenfunction of
+$\mu_{\mathrm E}$. Eigenvalues of $\mu_{\mathrm E}$ have order dividing $2$, those of $\nu$ odd order, so only the constant term survives.
+(iii) The entropy of $\mu$ is at most that of the product, and at least that of $\mu_{\mathrm E}$ by a joining inequality, because the
+second marginal $\nu$ has zero entropy.}
+
+\begin{proof}
+\emph{(1)} Addition $X\times X\to X$ is continuous and commutes with each $\sigma_v$, and $\mu_{\mathrm E}\times\nu$ is invariant.
+\emph{(3)} For a nonempty open $U\subset X$, Fubini gives $\mu(U)=\int\nu(U+w)\,d\mu_{\mathrm E}(w)$. Each $U+w$ is nonempty and open, so
+$\nu(U+w)>0$ by Theorem~\ref{thm:main}(3), and $\mu(U)>0$.
+
+\emph{(2)} It suffices that $\mu_{\mathrm E}\times\nu$ is ergodic, since $\mu$ is its image under addition. By Proposition~\ref{prop:extra}(a),
+$L^2(\nu)$ has an orthonormal basis $(g_k)$ of eigenfunctions, $g_k\circ\sigma_n=\psi_k(n)g_k$. By the proof of Proposition~\ref{prop:extra}(d),
+each $\psi_k$ is the restriction of a character of $G$ that factors through a finite quotient of $G$ of odd order, so $\psi_k$ has odd order.
+Let $F\in L^2(\mu_{\mathrm E}\times\nu)$ be invariant and expand $F=\sum_kf_k\otimes g_k$ with $f_k\in L^2(\mu_{\mathrm E})$. Comparing
+coefficients in $F\circ(\sigma_n\times\sigma_n)=F$ gives $f_k\circ\sigma_n=\overline{\psi_k(n)}f_k$. If $f_k\ne0$, then $\overline{\psi_k}$
+is an eigenvalue of $\mu_{\mathrm E}$, so it has order dividing $2$ (Lemma~\ref{lem:muE}(b)) and odd order; hence $\psi_k=1$. The eigenvalue-$1$
+eigenfunctions of $\nu$ are the constants ($\nu$ is ergodic), and then $f_k$ is invariant, hence constant by Lemma~\ref{lem:muE}(a). So $F$ is
+constant. \emph{This is where the odd periods $p=2^m-1$ enter the new argument; no condition on the primes $m_i$ beyond
+Definition~\ref{def:nu} is needed.}
+
+\emph{(4)} Besides the facts in the proof of Lemma~\ref{lem:muE}(c) we use: factors do not increase entropy; the entropy of a product is
+the sum; and for a joining $\Lambda$ of $(X,\mu_1,T)$ and $(X,\mu_2,T)$ (a $T\times T$-invariant measure with marginals $\mu_1,\mu_2$),
+$h_\Lambda(T\times T)\le h_{\mu_1}(T)+h_{\mu_2}(T)$. (Rectangle partitions $P\times Q$ generate, and the static entropy of a common
+refinement is at most the sum.) Fix $v$ and $T=\sigma_v$. Recall $h_\nu(T)=0$ (Proposition~\ref{prop:extra}(b)).
+\emph{Upper bound:} $\mu$ is a factor of $\mu_{\mathrm E}\times\nu$, so $h_\mu(T)\le h_{\mu_{\mathrm E}}(T)+0$.
+\emph{Lower bound:} $\theta(w,y)=(w+y,y)$ is an equivariant homeomorphism of $X\times X$, and $\Lambda=\theta_*(\mu_{\mathrm E}\times\nu)$ is a
+joining of $\mu$ and $\nu$ isomorphic to the product. So $h_{\mu_{\mathrm E}}(T)=h_\Lambda(T\times T)\le h_\mu(T)+0$.
+Hence $h_\mu(T)=h_{\mu_{\mathrm E}}(T)=\frac12h_{\lambda_X}(T)$ by Lemma~\ref{lem:muE}(c), and Lemma~\ref{lem:muE}(d) gives the unit shifts.
+\emph{(5)} $h_\mu(\sigma_{(1,0)})=\frac12\log2\ne\log2=h_{\lambda_X}(\sigma_{(1,0)})$.
+\end{proof}
+
+\begin{proposition}[why $\mu$ escapes the rigidity theorems]\label{prop:posent-eig}(refereed by one AI referee)\
+There is a Borel function $c:X\to C$, depending only on row $0$, with $c(\sigma_ex)=c(x)+e$ for $\mu$-a.e.\ $x$ and every $e$. Hence
+$x\mapsto(-1)^{a\cdot c(x)}$ ($a\in C$) are eigenfunctions, the eigenvalue group of $\mu$ contains $(\frac12\Z/\Z)^2$, and $\mu$ is not
+$\sigma_n$-ergodic for any $n\ne0$. In particular $\mu$ is not totally ergodic and not weakly mixing.
+\end{proposition}
+\begin{proof}
+Write $x=\xi+Y$ and let $c_0\in C$ be the index with $\xi\in X^{(c_0)}$ (a.s.\ unique and uniform on $C$, by Lemma~\ref{lem:spread}(c)). Let
+$\beta=\prod_i(1-2d_{m_i})\ne0$ (proof of Theorem~\ref{thm:main}(4)), and for $c\in C$ let
+$A_c(x)=\lim_N N^{-2}\sum_{m\in[0,N)^2}(-1)^{x(c+2m)}$ where the limit exists.
+First, $\nu$ is $2\Z^2$-ergodic: a $2\Z^2$-invariant function expands in the $g_k$ with $\psi_k^2=1$, so $\psi_k=1$ by odd order.
+\emph{On the coset $c_0$:} $x(c_0+2m)=Y(c_0+2m)$, so by the pointwise ergodic theorem for $\Z^2$-actions along squares, applied to
+$m\mapsto\sigma_{2m}$ on $\nu$, $A_{c_0}(x)=\E[(-1)^{Y(0,0)}]=\beta$ a.s.
+\emph{On a coset $c\ne c_0$:} given $c_0$, $\xi=\sigma_{c_0}\iota(y)$ with $y\sim\lambda_X$ independent of $Y$. Write $c+c_0=e+2k$ (sum in $\Z^2$, not mod $2$) with
+$e\in\{(1,0),(0,1),(1,1)\}$ and $k\in\{0,1\}^2$; then $\xi(c+2m)=y(k+m)$. The action $m\mapsto\sigma_m\times\sigma_{2m}$ on $(X\times X,\lambda_X\times\nu)$ is
+ergodic, as the product of a mixing action (Lemma~\ref{lem:mix}) and an ergodic one. So $A_c(x)=\E[(-1)^{y(k)}]\,\beta=0$.
+Hence a.s.\ $c_0$ is the unique $c$ with $A_c(x)\ne0$; define $c(x)$ this way. Shifting the square by a fixed vector changes $O(N)$ of the
+$N^2$ terms, so $A_c(\sigma_ex)=A_{c+e}(x)$ and $c(\sigma_ex)=c(x)+e$. The cells $c+2m$, $m\in[0,N)^2$, lie in rows $\ge0$, which are
+functions of row $0$ by \eqref{eq:rowrule}. Finally, for $n\ne0$ choose $a\in C\setminus\{0\}$ with $a\cdot n$ even; then
+$(-1)^{a\cdot c(x)}$ is $\sigma_n$-invariant and not constant.
+\end{proof}
+
+\paragraph{Consistency with the rigidity theorems.} Row $0$ carries $(X,\sigma_{(1,0)},\sigma_{(0,1)})$ to $(\F_2^\Z,\sigma,\Phi)$ with
+$\Phi=\mathrm{id}+\sigma$, and $X$ is the natural extension. So the row-$0$ law $\mu_0$ of $\mu$ is $\sigma$- and $\Phi$-invariant with
+$h_{\mu_0}(\Phi)=h_\mu(\sigma_{(0,1)})=\frac12\log2>0$. By Proposition~\ref{prop:posent-eig}, $\mathbf 1[c_1(x)=0]$ (first coordinate of
+$c$) is a function of row $0$ that is $\sigma^2$-invariant but not $\sigma$-invariant. Each theorem below has a hypothesis that this rules out.
+\begin{itemize}
+\item Sablik \cite[Thm.~3.3]{Sab}: assumes $(\Phi,\sigma)$-ergodicity, $h_\mu(\Phi)>0$, a density condition, and that the $\sigma$-invariant
+and $\sigma^{kp_1}$-invariant $\sigma$-algebras agree, where every prime dividing the alphabet size divides $k$ (so $k$ is even here) and
+$p_1$ is a common $\sigma$-period of $\ker\Phi=\{0,1^\infty\}$ (so $p_1=1$). The function above is $\sigma^k$-invariant for every even $k$ but
+not $\sigma$-invariant, so this hypothesis fails for every admissible $k$. Sablik's Example~4.3 fails it in the same way (the agent that
+found this construction reads Sablik as giving the example to show that the hypothesis is needed).
+\item Sablik \cite[Thm.~3.4]{Sab} assumes $\sigma$-ergodicity. Host--Maass--Mart\'{\i}nez \cite{HMM} (as stated in Sablik's introduction)
+assume $\sigma$-ergodicity, or that the $\sigma$- and $\sigma^{p(p-1)}$-invariant $\sigma$-algebras agree ($\sigma^2$ for $p=2$); Pivato \cite{P05}
+(also as stated in Sablik's introduction) assumes total $\sigma$-ergodicity. Schmidt \cite[Cor.~29.5]{S95} (seen only through \cite{TF}) and Pivato \cite[Cor.~5]{P08} assume
+mixing. Pivato's conjecture assumes $\sigma$-ergodicity, Einsiedler's Question~(3) total ergodicity. $\mu$ has none of these, so it
+contradicts none of the theorems and settles neither question. (Part~1 of Pivato's conjecture is refuted by a different, zero-entropy
+measure in Section~\ref{sec:pivato}.)
+\end{itemize}
+\emph{Source caveat.} Sablik \cite{Sab} was read through an AI-produced summary of its HTML version (about the first $70\%$ of the text);
+Host--Maass--Mart\'{\i}nez and Pivato 2005 are known to us only through Sablik's introduction. A structural check does not depend on these
+readings: $\mu_{\mathrm E}$ itself is ergodic, of positive entropy and not Haar, so every positive-entropy rigidity theorem without a
+full-support hypothesis must already exclude it, and the order-$2$ eigenvalues that exclude $\mu_{\mathrm E}$ in the theorems we read survive in $\mu$.
+The theorems with a full-support hypothesis assume mixing or $\sigma$-ergodicity, which $\mu$ lacks.
+
+\paragraph{Credit.} $X^{(0)}$ and the isomorphism $\iota$ are in Einsiedler \cite[p.~322]{E04}. The row-$0$ law of $\mu_{\mathrm E}$ is Sablik's
+Example~4.3 measure $\frac14(\rho+\sigma_*\rho+\Phi_*\rho+\Phi_*\sigma_*\rho)$, with $\rho$ the Haar measure of $\{x\in\F_2^\Z:x_{2k}=x_{2k+1}\}$
+(the row-$0$ laws of $\lambda^{(0,1)},\lambda^{(1,1)},\lambda^{(0,0)},\lambda^{(1,0)}$ are $\rho,\sigma_*\rho,\Phi_*\rho,\Phi_*\sigma_*\rho$; compare Example~\ref{ex:spread}). So $\mu_{\mathrm E}$ is its natural extension. We do not
+claim that $\mu_{\mathrm E}$ is one of Einsiedler's measures of prescribed entropy.
+
+\section{Pivato's conjecture, part 1: a counterexample}\label{sec:pivato}
+
+\noindent Refereeing and Lean status of this section: Section~\ref{sec:checked}.
+
+\paragraph{Motivation.} Question~14.2 asks about measures that are ergodic for the whole $\Z^2$-action. Pivato's conjecture
+\cite{P03} asks for more: ergodicity of the horizontal shift $\sigma_{(1,0)}$ alone, which implies ergodicity for $\Z^2$. So a counterexample to part~1 is also a negative answer to Question~14.2, but not conversely. Both measures built so far fail this. The measure
+$\nu$ of Theorem~\ref{thm:main} is not $\sigma_{(1,0)}$-ergodic (Remark~\ref{rem:sigma1}), and neither is $\mu=\mu_{\mathrm E}*\nu$ of
+Theorem~\ref{thm:posent} (Proposition~\ref{prop:posent-eig}). In this section we build a third measure, $\nu_{\mathrm{hel}}$, that is ergodic
+for $\sigma_{(1,0)}$ alone and for $\sigma_{(0,1)}$ alone, has full support, and is not Haar. Its row $0$ is a counterexample to part~1
+of Pivato's conjecture. The recipe is the one used for $\nu$: add up sparse periodic points of $X$, each moved by a random shift. Two
+things change. Each periodic point is built so that the horizontal shift alone runs through its whole orbit (``helical tori''). And all
+the points are moved by one common random rotation instead of independent ones.
+
+\paragraph{Plan.} Section~\ref{ssec:piv-conj} quotes the conjecture and translates it to $X$. Section~\ref{ssec:piv-hel} defines helical tori
+(Definition~\ref{def:helical}, Lemma~\ref{lem:helical}) with a worked example. Section~\ref{ssec:piv-meas} defines $\nu_{\mathrm{hel}}$.
+Section~\ref{ssec:piv-thm} states the main result (Theorem~\ref{thm:pivato}, Corollary~\ref{cor:pivato}), and
+Section~\ref{ssec:piv-proof} proves it. Section~\ref{ssec:piv-why} explains why the earlier measures fail and helical tori do not.
+
+\paragraph{Local notation.} In this section $\sigma$ without a subscript is the shift of a row, $(\sigma x)(n)=x(n+1)$ for
+$x\in\F_2^\Z$, and $F=\mathrm{id}+\sigma$, that is $(Fx)(n)=x(n)+x(n+1)$. The symbols $r$, $q=2^r$, $A_r$, $\ell$, $f_r$, $\zeta_r$,
+$N_r$, $M_r$, $\delta_r$, $\Omega$, $m_\Omega$, $Q$, $\Pi$, $\nu_{\mathrm{hel}}$, $\eta$ and $\lambda$ are defined below and used only here.
+In particular $q_i$ below means $2^{r_i}$, not the orbit size used in the proof of Theorem~\ref{thm:main}(2), and $\lambda$ is the
+uniform Bernoulli measure on $\F_2^\Z$, not Haar measure $\lambda_X$ on $X$.
+
+\subsection{The conjecture}\label{ssec:piv-conj}
+
+\begin{conjecture}[Pivato {\cite[end of the paper]{P03}}]\label{conj:pivato}\
+``Let $(\mathcal A,*)$ be a quasigroup and let $\Phi:\mathcal A^{\Z}\to\mathcal A^{\Z}$ be the corresponding QGCA. Let $\mu$ be a
+$\Phi$-invariant and $\sigma$-ergodic measure.\\
+1.\ If $\mu$ has full support, then $\mu=\lambda$.\\
+2.\ If $(\mathcal A,*)$ is simple (ie.\ has no nontrivial quotients), and $h_\mu(\Phi)>0$, then $\mu=\lambda$.''
+\end{conjecture}
+\noindent The wording is that of the arXiv version (math/0306211, v1). Its source prints the entropy with a macro that expands to
+$h_\mu(\Phi)$. We did not check the wording of the published version (Discrete Contin.\ Dyn.\ Syst.\ 2005).
+
+\paragraph{Pivato's terms.} A \emph{quasigroup} is a finite set $\mathcal A$ with an operation $*$ whose multiplication table is a Latin
+square. Its \emph{QGCA} (quasigroup cellular automaton) is the map $\Phi$ on $\mathcal A^\Z$ with $\Phi(a)_z=a_z*a_{z+1}$. Pivato's
+$\sigma$ is the shift of $\mathcal A^\Z$; his moves sequences to the right and ours to the left, but a map and its inverse have the same
+invariant sets, so ``$\sigma$-ergodic'' means the same for both. $\lambda$ is the uniform Bernoulli measure on $\mathcal A^\Z$: the
+coordinates are independent and each is uniform on $\mathcal A$.
+
+For $\mathcal A=\F_2$ with $*=+$ (a group, hence a quasigroup) the QGCA is $F$, $(Fx)(n)=x(n)+x(n+1)$. Pivato calls it the
+nearest-neighbour addition CA (the first of his examples). Here $\lambda$ is the law of independent fair bits. By the row
+rule~\eqref{eq:rowrule}, $F$ maps row $j$ of a point of $X$ to row $j+1$, and $\sigma_{(1,0)}$ shifts each row by one column. So the
+row-$0$ map $x\mapsto(x(n,0))_{n\in\Z}$ carries $(X,\sigma_{(1,0)},\sigma_{(0,1)})$ to $(\F_2^\Z,\sigma,F)$.
+\inwords{for the simplest automaton $F$, part 1 says: if a probability measure on two-sided $0/1$ sequences is unchanged by $F$, is
+ergodic for the shift, and gives positive probability to every finite word, then it is the law of independent fair coin flips.
+Part 1 has no entropy hypothesis.}
+
+\subsection{Helical tori}\label{ssec:piv-hel}
+
+Let $z$ be a periodic point of $X$ with period lattice $\Lambda=\{v\in\Z^2:\sigma_vz=z\}$. Its orbit is a copy of $\Z^2/\Lambda$, and
+$\sigma_{(1,0)}$ acts on it by adding $(1,0)$. So $\sigma_{(1,0)}$ alone runs through the whole orbit exactly when
+$\Lambda+\Z(1,0)=\Z^2$, that is, when $\Lambda$ contains a vector $(-a,1)$: moving one row up has the same effect as moving $a$ cells
+sideways. The Sierpinski tori fail this. For instance $O_3$ has $49$ points, and $\sigma_{(1,0)}$ splits it into cycles of length $7$
+(Example~\ref{ex:m3}). So we look for $z$ with $z(i,j+1)=z(i+q,j)$. Such a $z$ has the form $z(i,j)=f(i+qj)$ for a single sequence $f$:
+row $j$ is the block $f(qj),\dots,f(qj+q-1)$, and leaving row $j$ at its right end one arrives at the left end of row $j+1$, like a
+helix. The rule of $X$ becomes $f(n)+f(n+1)+f(n+q)=0$, a linear recurrence with characteristic polynomial $s^q+s+1$. Taking $q$ a power
+of $2$ makes the Frobenius map available, which keeps $f$ sparse, as it did for Pascal's triangle.
+
+\begin{definition}[helical torus]\label{def:helical}
+Let $r$ be an odd prime and $q=2^r$. Let $A_r=\F_2[s]/(s^q+s+1)$. Every element of $A_r$ has a unique representative of degree less
+than $q$; write $\ell(a)$ for the constant coefficient of that representative. Since $s(s^{q-1}+1)=s^q+s=1$ in $A_r$, $s$ is invertible.
+Put
+\[ f_r(n)=\ell(s^n)\quad(n\in\Z),\qquad \zeta_r(i,j)=f_r(i+qj)\quad((i,j)\in\Z^2), \]
+and let $N_r$ be the least period of $f_r$ (the least $N\ge1$ with $f_r(n+N)=f_r(n)$ for all $n$). We call $\zeta_r$ the
+\emph{helical torus} of $r$, and $\delta_r$ denotes its density of ones (the number of ones of $f_r$ in one period, divided by $N_r$).
+\end{definition}
+
+\begin{lemma}[helical tori]\label{lem:helical}Let $r$ be an odd prime, $q=2^r$, $f=f_r$, $N=N_r$.
+\begin{enumerate}
+\item[(a)] $\zeta_r\in X$, and $\sigma_{(0,1)}\zeta_r=\sigma_{(q,0)}\zeta_r$. The period lattice of $\zeta_r$ is
+$\{(a,b):a+qb\equiv0 \pmod N\}$; it contains $(-q,1)$ and $(N,0)$. The orbit of $\zeta_r$ has $N$ points, and $\sigma_{(1,0)}$ permutes
+them in one cycle.
+\item[(b)] (Closed formula.) For $0\le a,b\le q-1$: $f(qb)=1$, and for $a\ge1$, $f(a+qb)=\binom{b}{q-a} \bmod 2$. By Lucas's theorem
+, this is $1$ exactly when the binary digits of $q-a$ are a subset of those of $b$.
+\item[(c)] $s^{q^2}=s$ in $A_r$. The period $N$ is the order of $s$ in the unit group of $A_r$, and $3\mid N\mid 4^r-1$; in particular $N$
+is odd. If moreover $r\ne3$, then $N=3M_r$ with $M_r$ not divisible by $3$. For distinct primes $r,r'\ge5$, the numbers $3$, $M_r$, $M_{r'}$
+are pairwise coprime.
+\item[(d)] $\delta_r=\dfrac{3^r-1}{4^r-1}<(3/4)^r$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+(a) With $n=i+qj$, $\zeta_r(i,j)+\zeta_r(i+1,j)+\zeta_r(i,j+1)=\ell(s^n+s^{n+1}+s^{n+q})=\ell(s^n(1+s+s^q))=0$, since $\ell$ is linear and
+$1+s+s^q=0$ in $A_r$. Next, $\zeta_r(i,j+1)=f(i+qj+q)=\zeta_r(i+q,j)$. More generally $(\sigma_{(a,b)}\zeta_r)(i,j)=f(i+qj+a+qb)$, so
+$\sigma_{(a,b)}\zeta_r=\zeta_r$ exactly when $N$ divides $a+qb$. Hence $v=(a,b)\mapsto a+qb \bmod N$ identifies the orbit with $\Z/N$, and
+$\sigma_{(1,0)}$ becomes $+1$.
+
+(b) From $s^q=s+1$ we get $s^{a+qb}=s^a(s+1)^b=\sum_k\binom bk s^{a+k}$, with $a+k\le 2q-2$. A term with $a+k\le q-1$ is already reduced,
+and it has constant term only if $a=k=0$. A term with $a+k=q+m$, $0\le m\le q-2$, reduces to $s^{m+1}+s^m$, which has constant term
+exactly when $m=0$, i.e.\ $k=q-a$. Since $k\le b\le q-1$, this needs $a\ge1$. Collecting terms gives the formula.
+
+(c) By Frobenius, $s^{q^2}=(s^q)^q=(s+1)^q=s^q+1=s$, so $s^{q^2-1}=1$ and $f$ has period $q^2-1=4^r-1$. If $s^N=1$ then clearly
+$f(n+N)=f(n)$. Conversely, suppose $f(n+N)=f(n)$ for all $n$, and put $b=s^N-1$. Then $\ell(s^nb)=0$ for all $n$; since the powers of $s$
+span $A_r$, $\ell(ab)=0$ for every $a\in A_r$. Suppose $b\ne0$. Write $b=B(s)$ with $\deg B<q$, and let $D=\gcd(B,s^q+s+1)$ in $\F_2[s]$.
+Then $D(s)\in A_rb$, so $\ell(D(s))=0$. But $D$ is a divisor of $s^q+s+1$ of degree less than $q$, so $D(s)$ is reduced and
+$\ell(D(s))=D(0)$. This is $1$: the constant term of $s^q+s+1$ is $1$, and it is $D(0)$ times the constant term of the cofactor. This contradiction shows $b=0$. So $N$ is the order of $s$, and
+$N\mid4^r-1$. For $3\mid N$: let $\omega\in\F_4$ satisfy $\omega^2+\omega+1=0$, so $\omega^3=1$. Since $r$ is odd, $2^r\equiv2 \pmod 3$ and
+$\omega^q=\omega^2=\omega+1$, so $\omega^q+\omega+1=0$. Hence $s\mapsto\omega$ defines a ring map $A_r\to\F_4$, and $s^N=1$ gives
+$\omega^N=1$, so $3\mid N$. Modulo $9$, $4$ has order $3$ ($4,7,1$), so $9\mid4^r-1$ only if $3\mid r$. \emph{This is where $r\ne3$ is
+used:} for a prime $r\ne3$, $9\nmid N$. Finally $\gcd(4^r-1,4^{r'}-1)=4^{\gcd(r,r')}-1=3$, so $\gcd(M_r,M_{r'})$ divides $3$ and is
+prime to $3$, hence is $1$.
+
+(d) Count the ones of $f$ on $[0,q^2-1)$, that is, over $n=a+qb$ with $0\le a,b\le q-1$, leaving out $(a,b)=(q-1,q-1)$. By (b), the
+column $a=0$ gives $q$ ones. For $a\ge1$ put $c=q-a\in[1,q-1]$; the pairs $(c,b)$ whose binary digits satisfy $c\subseteq b$ number
+$3^r$ in all, of which $q$ have $c=0$; this gives $3^r-q$ ones. The left-out point has $c=1\subseteq q-1$, so we subtract $1$. The total
+is $3^r-1$. Since $N$ divides $q^2-1$, the density over a period equals the density over $[0,q^2-1)$. Finally
+$(3^r-1)/(4^r-1)<3^r/4^r$ because $3^r<4^r$.
+\end{proof}
+\inwords{a helical torus is one sequence $f$ wound in rows of width $q=2^r$; going up one row is the same as going $q$ cells to the
+right. It is a periodic point of $X$ whose orbit the horizontal shift runs through in one cycle, its period is odd and divisible by
+exactly one factor $3$ (for $r\ne3$), and only a fraction below $(3/4)^r$ of its cells are ones.}
+
+\begin{example}[$r=5$, $q=32$]\label{ex:hel5}
+Here $s^{32}=s+1$. For $0\le n\le31$, $s^n$ is already reduced, so $f(0)=1$ and $f(n)=0$ for $1\le n\le31$. After that the recurrence
+$f(n+32)=f(n)+f(n+1)$ (the rule of $X$) produces $f$. For instance $f(32)=f(0)+f(1)=1$, $f(33)=f(1)+f(2)=0$, $f(63)=f(31)+f(32)=1$,
+$f(64)=f(32)+f(33)=1$, $f(94)=f(62)+f(63)=0+1=1$ and $f(95)=f(63)+f(64)=0$. These agree with the closed formula: for example
+$f(63)=\binom11=1$ ($a=31$, $b=1$), $f(95)=\binom21 \bmod 2=0$ ($a=31$, $b=2$), $f(33)=\binom1{31}=0$. Row $j$ of $\zeta_5$, on
+columns $0,\dots,31$, is $f$ on $[32j,32j+32)$:
+\begin{center}
+\begin{tabular}{clc}
+row $j$ & ones at columns & number of ones\\\hline
+$0$ & $0$ & $1$\\
+$1$ & $0,\ 31$ & $2$\\
+$2$ & $0,\ 30$ & $2$\\
+$3$ & $0,\ 29,\ 30,\ 31$ & $4$
+\end{tabular}
+\end{center}
+The ones near the right edge form Pascal's triangle mod $2$ (Example~\ref{ex:pascal}), growing to the left from the $1$ at $(32,0)$:
+row $j$ has a $1$ at column $32-c$ for each $c\ge1$ whose binary digits are a subset of those of $j$. Because
+$\zeta_5(32,j)=\zeta_5(0,j+1)$, the cell $(32,0)$ is the cell $(0,1)$ one turn further along the helix. Across this seam the rule still holds, e.g.\ at $(31,0)$:
+$\zeta_5(31,0)+\zeta_5(32,0)+\zeta_5(31,1)=f(31)+f(32)+f(63)=0+1+1=0$. By Lemma~\ref{lem:helical}(b), row $b<q$ has exactly
+$2^{\pop(b)}$ ones on columns $[0,q)$, as in the table.
+
+\emph{Period.} $N_5$ divides $4^5-1=1023=3\cdot11\cdot31$. For each proper divisor $d\in\{1,3,11,31,33,93,341\}$ the closed formula
+gives $f(d)=0\ne f(0)$: $f(1)=f(3)=f(11)=f(31)=0$ (here $b=0$, $a\ge1$), $f(33)=\binom1{31}=0$, $f(93)=\binom23=0$ and
+$f(341)=\binom{10}{11}=0$. So $N_5=1023$ and $M_5=341$. \emph{Density.} $\delta_5=242/1023\approx0.2366$, just below
+$(3/4)^5\approx0.2373$.
+
+\emph{A smaller case, outside the construction.} The same recipe with $r=1$ ($q=2$, and $1$ is not prime) gives $s^2=s+1$, $s^3=1$, so
+$f=1,0,1,1,0,1,\dots$ with period $3$. Rows $0,1,2$ on columns $0,1,2$ are $1\,0\,1$, $1\,1\,0$ and $0\,1\,1$: exactly the Sierpinski
+torus $z^{(2)}$ of Example~\ref{ex:m2}, whose period lattice contains $(1,1)$ and $(3,0)$, hence $(-2,1)$.
+
+(A computer check confirmed $N_5=1023$ and the $242$ ones per period.)
+\end{example}
+
+\subsection{The measure}\label{ssec:piv-meas}
+
+\begin{definition}[the measure $\nu_{\mathrm{hel}}$]\label{def:nuhel}
+Fix distinct primes $5\le r_1<r_2<\cdots$ (for instance all primes from $5$ on). Write $q_i=2^{r_i}$, $f_i=f_{r_i}$, $\zeta_i=\zeta_{r_i}$,
+$N_i=N_{r_i}=3M_i$. Let $\Omega$ be the closure of $\{(n \bmod N_i)_{i\ge1}: n\in\Z\}$ in the compact group $\prod_i\Z/N_i$, with Haar
+probability measure $m_\Omega$, and let $Q=(q_i \bmod N_i)_{i\ge1}$. For $g=(g_i)\in\Omega$ put
+\[ \Pi(g)=\sum_{i\ge1}\sigma_{(g_i,0)}\zeta_i\quad\text{(coordinatewise, mod 2)},\qquad \nu_{\mathrm{hel}}=\Pi_*m_\Omega . \]
+($\sigma_{(g_i,0)}\zeta_i$ depends only on $g_i \bmod N_i$, by Lemma~\ref{lem:helical}(a).)
+\end{definition}
+\noindent So all tori are moved by the coordinates of a single random point $g$ of $\Omega$. Since $3$ divides every $N_i$, the coordinates
+of $g$ are not independent: they all have the same residue mod $3$.
+
+\begin{lemma}[the group $\Omega$]\label{lem:Omega}\
+(a) The map $g\mapsto\bigl(g_1 \bmod 3,\ (g_i \bmod M_i)_{i\ge1}\bigr)$ is an isomorphism of compact groups
+\[\Omega\ \xrightarrow{\ \cong\ }\ \Z/3\times\textstyle\prod_i\Z/M_i,\]
+and $\Omega=\{g\in\prod_i\Z/N_i:\ \text{all } g_i \text{ have the same residue mod } 3\}$. Consequently,
+under $m_\Omega$: each $g_i$ is uniform on $\Z/N_i$; the common residue $c$ of the $g_i$ mod $3$ is uniform on $\Z/3$; and given $c$, the
+$g_i$ are independent, each uniform on the residues in $\Z/N_i$ that are $\equiv c \pmod 3$.\\
+(b) $Q\in\Omega$, and both $\mathbf 1=(1,1,\dots)$ and $Q$ generate $\Omega$ topologically (the subgroup each generates is dense).
+\end{lemma}
+\begin{proof}
+(a) Points of the dense set $\{(n \bmod N_i)_i\}$ have all coordinates congruent mod $3$, and this closed condition passes to $\Omega$.
+On the set $S$ of all $g\in\prod_i\Z/N_i$ with this property the map is injective, because $g_i \bmod N_i$ is determined by
+$g_i \bmod 3$ and $g_i \bmod M_i$ (Chinese remainder theorem, $3\nmid M_i$), and $g_i\bmod 3=g_1\bmod 3$. It is a continuous homomorphism, so the image of $\Omega$ is compact. By Lemma~\ref{lem:helical}(c) the moduli
+$3,M_1,M_2,\dots$ are pairwise coprime, so for every $n$ the integers map onto $\Z/3\times\prod_{i\le n}\Z/M_i$; hence the image of $\Omega$
+is dense, so it is everything. Since $\Omega\subseteq S$, the map is injective on $S$, and $\Omega$ already maps onto the image, $S=\Omega$. Haar measure
+goes to Haar measure, which on the product is the product of the uniform measures. This gives the stated laws.
+(b) Since $r_i$ is odd, $q_i=2^{r_i}\equiv2 \pmod 3$ for every $i$, so all coordinates of $Q$ agree mod $3$ and $Q\in\Omega$ by (a).
+\emph{This is where the oddness of the $r_i$ is used.} Under the isomorphism of (a), $Q$ becomes $(2,\ (2^{r_i} \bmod M_i)_i)$. Each
+coordinate generates its cyclic factor, because $2$ is invertible mod $3$ and mod the odd number $M_i$. As the moduli are pairwise coprime,
+the image of $Q$ in each finite quotient $\Z/3\times\prod_{i\le n}\Z/M_i$ (a cyclic group) is a generator. So $\Z Q$ is dense in $\Omega$.
+The same argument applies to $\mathbf 1$.
+\end{proof}
+
+\subsection{The result}\label{ssec:piv-thm}
+
+\keybox{
+\begin{theorem}\label{thm:pivato}(Lean status: Section~\ref{sec:checked})\
+$\nu_{\mathrm{hel}}$ is a well-defined Borel probability measure on $X$, invariant under every shift $\sigma_v$, and
+\begin{enumerate}
+\item it is ergodic for $\sigma_{(1,0)}$ alone and for $\sigma_{(0,1)}$ alone (hence ergodic for $\Z^2$);
+\item it has full support on $X$;
+\item it has discrete spectrum, every eigenvalue of every shift $\sigma_v$ is a root of unity of odd order, and
+$h_{\nu_{\mathrm{hel}}}(\sigma_v)=0$ for every $v\in\Z^2$;
+\item it is non-atomic, and it is not Haar measure.
+\end{enumerate}
+Its row-$0$ marginal $\eta$ (the law of $(x(n,0))_{n\in\Z}$ when $x$ has law $\nu_{\mathrm{hel}}$) is a Borel probability measure on
+$\F_2^\Z$ that is invariant under $\sigma$ and under $F$, ergodic for $\sigma$, of full support, and not equal to $\lambda$ (independent
+fair bits).
+\end{theorem}
+\begin{corollary}\label{cor:pivato}\
+Part~1 of Pivato's conjecture (Conjecture~\ref{conj:pivato}) is false. A counterexample is the quasigroup $(\F_2,+)$, its QGCA $F$, and
+$\mu=\eta$. Part~2 is not affected: $h_\eta(F)=0$.
+\end{corollary}}
+\inwords{winding sparse sequences into helices gives periodic points of $X$ that the horizontal shift alone runs through. Adding
+them up with one common random rotation gives a measure on $X$ that is ergodic for the horizontal shift and for the vertical shift, gives
+positive probability to every pattern, and is not Haar. Its row $0$ is an $F$-invariant, shift-ergodic measure of full support on
+$0/1$ sequences that is not fair coin flipping, which is what part 1 of Pivato's conjecture rules out.}
+
+\ideabox{(i) Each helical torus has $(-q,1)$ in its period lattice. So $\sigma_{(1,0)}$ runs through its orbit, and $\sigma_{(0,1)}$ acts
+on it as $\sigma_{(q,0)}$. On $\Omega$, $\sigma_{(1,0)}$ therefore becomes $g\mapsto g+\mathbf 1$ and $\sigma_{(0,1)}$ becomes
+$g\mapsto g+Q$. Both are rotations by a generator, hence ergodic, and $\nu_{\mathrm{hel}}$ is a factor of each. (ii) The densities
+$(3/4)^{r_i}$ are summable, so the sum converges. (iii) Full support follows the proof for $\nu$: fix the small tori, correct with unit
+windows from large tori, and ask the rest to be zero. The new point is that the tori share one residue mod $3$, so the unit and zero
+windows must be found in every residue class mod $3$. (iv) A factor of a rotation has discrete spectrum and zero entropy, while fair coin
+flipping is mixing; so $\eta\ne\lambda$.}
+
+\subsection{Proofs}\label{ssec:piv-proof}
+
+We first supply the windows needed for full support. Recall that $e_k\in\F_2^L$ is the word with a single $1$, in slot $k$. Since
+$3\mid N_r$, the residue mod $3$ of a position $n\in\Z/N_r$ is well defined.
+
+\begin{lemma}[unit and zero windows in each residue class]\label{lem:helunit}\
+Let $r$ be an odd prime, $q=2^r$, $f=f_r$, $L\ge1$ and $c\in\Z/3$.
+(a) If $q\ge32L$, then for each $k\in\{1,\dots,L\}$ there is $n\equiv c \pmod 3$ with $(f(n),\dots,f(n+L-1))=e_k$.
+(b) If $q\ge L+3$, there is $n\in\{1,2,3\}$ with $n\equiv c \pmod 3$ and $f(n)=\dots=f(n+L-1)=0$.
+\end{lemma}
+\begin{proof}
+(a) Put $t=k-1$, and let $2^m$ be the power of $2$ with $L\le2^m<2L$. Put $a=q-t-2^m$, and take $b=2^m$ or $b=2^m+2^{m'}$ with
+$m'\in\{m+2,m+3\}$. Then $1\le a\le q-1$ and $b<18L\le q$. For $0\le j<L$ the position $a+j+qb$ has
+$a+j=q-d_j$ with $d_j=2^m+t-j$, and $d_j$ lies in $[1,2^{m+1})$ because $|t-j|\le L-1<2^m$. By Lemma~\ref{lem:helical}(b),
+$f(a+j+qb)=1$ exactly when $d_j\subseteq b$ in binary. The only element of $[1,2^{m+1})$ whose digits are a subset of those of $b$ is $2^m$
+(the digit $2^{m'}$ is too large). So $f(a+j+qb)=1$ exactly when $j=t$: the window starting at $n=a+qb$ is $e_k$. Since $q\equiv2\equiv-1
+\pmod 3$, $n\equiv 2-t-2^m-b \pmod 3$. The three choices of $b$ change this by $0$, $-2^{m+2}$ and $-2^{m+3}$, and
+$2^{m+2}\not\equiv2^{m+3} \pmod 3$, so all three residues occur.
+(b) For $1\le n\le q-1$, $f(n)=0$. If $n\le3$ and $q\ge L+3$, the window $[n,n+L)$ lies in $[1,q-1]$.
+\end{proof}
+\noindent\emph{Example} (the smallest case). For $r=5$, $L=1$, $k=1$: $m=0$, $a=31$, and $b\in\{1,5,9\}$ gives $n=63,191,319$. By the
+closed formula $f(n)=\binom b1 \bmod 2=1$ at each, and the residues mod $3$ are $0,2,1$.
+
+\noindent Conversely, a torus with $q\le L$ has no zero window of length $L$: $f(qb)=1$ for $0\le b\le q-1$ and $f(q^2-1)=f(0)=1$, and $N$ divides $q^2-1$, so consecutive ones of $f$ are at most $q$ apart and every $q$ consecutive
+positions contain a $1$. This is why, as for $\nu$, the small tori are fixed rather than asked to be zero.
+
+\begin{proof}[Proof of well-definedness and invariance]
+Fix a cell $(a,b)$. The $i$-th summand of $\Pi(g)$ at $(a,b)$ is $f_i(g_i+a+q_ib)$. Since $g_i$ is uniform on $\Z/N_i$
+(Lemma~\ref{lem:Omega}(a)), this equals $1$ with probability $\delta_{r_i}<(3/4)^{r_i}$ (Lemma~\ref{lem:helical}(d)), and
+$\sum_i(3/4)^{r_i}<\infty$. By the first Borel--Cantelli lemma (which needs no independence), almost surely only finitely many summands
+are nonzero at $(a,b)$. There are countably many cells, so $\Pi(g)$ converges at every cell for $m_\Omega$-almost every $g$.
+\emph{This is where the density bound is used.} Each defining constraint of $X$ involves three cells, at which only finitely many
+summands are nonzero, and each summand lies in $X$ (Lemma~\ref{lem:helical}(a)); so $\Pi(g)\in X$. $\Pi$ is an almost-everywhere limit of
+continuous maps, hence measurable, and $\nu_{\mathrm{hel}}$ is a Borel probability measure on $X$.
+
+\emph{Equivariance.} $\Pi(g+\mathbf 1)=\sum_i\sigma_{(g_i+1,0)}\zeta_i=\sigma_{(1,0)}\Pi(g)$. By Lemma~\ref{lem:helical}(a),
+$\sigma_{(q_i,0)}\zeta_i=\sigma_{(0,1)}\zeta_i$, so $\Pi(g+Q)=\sum_i\sigma_{(g_i,0)}\sigma_{(q_i,0)}\zeta_i=\sigma_{(0,1)}\Pi(g)$. (The set
+of convergence is invariant under $g\mapsto g+\mathbf 1$ and $g\mapsto g+Q$, because these only shift $\Pi(g)$.) Combining,
+$\Pi(g+a\mathbf 1+bQ)=\sigma_{(a,b)}\Pi(g)$. Translations preserve $m_\Omega$, so $\nu_{\mathrm{hel}}$ is invariant under every shift.
+\end{proof}
+
+\begin{proof}[Proof of (1): ergodicity of each unit shift]
+By the equivariance above, $(X,\nu_{\mathrm{hel}},\sigma_{(1,0)})$ is a factor of the rotation $(\Omega,m_\Omega,g\mapsto g+\mathbf 1)$, and
+$(X,\nu_{\mathrm{hel}},\sigma_{(0,1)})$ is a factor of $(\Omega,m_\Omega,g\mapsto g+Q)$. A rotation of a compact abelian group by an
+element that generates a dense subgroup is ergodic: an invariant function in $L^2$ has Fourier coefficients with
+$\chi(Q)\hat F(\chi)=\hat F(\chi)$, and $\chi(Q)\ne1$ for every nontrivial character $\chi$. By Lemma~\ref{lem:Omega}(b) both rotations are of
+this kind, and a factor of an ergodic system is ergodic. \emph{This is where the coupling through one group $\Omega$, and $Q\in\Omega$,
+are used.}
+\end{proof}
+
+\begin{proof}[Proof of (2): full support]
+By Lemma~\ref{lem:FS}(3) it suffices to fix $L\ge1$ and $w\in\F_2^L$ and show that the row-$0$ window
+$W(x)=(x(0,0),\dots,x(L-1,0))$ satisfies $m_\Omega\{g: W(\Pi(g))=w\}>0$. The window of the $i$-th summand is
+$W_i(g_i)=(f_i(g_i),\dots,f_i(g_i+L-1))$. Condition on the common residue $c$ of the $g_i$ mod $3$, which has probability $\frac13$ for each
+value. By Lemma~\ref{lem:Omega}(a), given $c$ the $g_i$ are independent, and $g_i$ is uniform on the $M_i$ residues of $\Z/N_i$ that are
+$\equiv c \pmod 3$.
+
+\emph{Small tori.} Let $i_0$ be the number of indices with $q_i<32L$ (the $q_i$ increase). For $i\le i_0$ fix any $g_i^*\equiv c$, and let
+$v=\sum_{i\le i_0}W_i(g_i^*)$. Requiring $g_i=g_i^*$ for these $i$ has conditional probability $\prod_{i\le i_0}1/M_i>0$.
+\emph{Correcting tori.} Let $S$ be the set of slots where $w+v$ is $1$, so $|S|\le L$, and put $K=i_0+|S|$. Assign to each slot $k\in S$ one
+index $i\in(i_0,K]$, and by Lemma~\ref{lem:helunit}(a) (note $q_i\ge32L$) choose $g_i^*\equiv c$ with $W_i(g_i^*)=e_k$. Requiring $g_i=g_i^*$
+again has positive conditional probability. \emph{This is where unit windows in every residue class are used.}
+\emph{Tail.} For $i>K$ let $\kappa_i$ be the conditional probability that $W_i(g_i)=0$. Since $q_i\ge32L\ge L+3$, Lemma~\ref{lem:helunit}(b)
+gives a zero window with residue $c$, so $\kappa_i>0$. Also $1-\kappa_i\le3L\delta_{r_i}$: a nonzero window has a $1$ in one of $L$ cells, each cell
+is $1$ with unconditional probability $\delta_{r_i}$, and conditioning on an event of probability $\frac13$ multiplies probabilities by at
+most $3$. As $\sum_i\delta_{r_i}<\infty$ and every $\kappa_i>0$, the infinite product $\prod_{i>K}\kappa_i$ is positive.
+Given $c$ the three requirements concern disjoint sets of independent coordinates, so all of them hold together with positive
+probability. On that event $W(\Pi(g))=v+(w+v)+0=w$.
+\end{proof}
+
+\begin{proof}[Proof of (3): discrete spectrum, odd orders, zero entropy]
+Composition with $\Pi$ embeds $L^2(\nu_{\mathrm{hel}})$ isometrically into $L^2(m_\Omega)$, as a closed subspace $V$ that is invariant under
+the translations by $a\mathbf 1+bQ$, which correspond to $\sigma_{(a,b)}$. The characters of $\Omega$ form an orthonormal basis of
+$L^2(m_\Omega)$, and each is an eigenfunction of every translation: translation by $a\mathbf 1+bQ$ multiplies $\chi$ by
+$\chi(a\mathbf 1+bQ)$. The orthogonal projection onto $V$ commutes with the translations, so it maps each joint eigenspace into itself;
+hence $V$ is spanned by joint eigenfunctions, and every eigenvalue on $V$ is one of the numbers $\chi(a\mathbf 1+bQ)$. Each character of
+$\Omega$ factors through a finite quotient $\Z/3\times\prod_{i\le n}\Z/M_i$, whose order $3M_1\cdots M_n$ is odd; so these eigenvalues are
+roots of unity of odd order. For entropy: each $\sigma_{(a,b)}$ is a factor of a rotation of a compact group, which is an isometry for an
+invariant metric, so it has zero entropy, as in Proposition~\ref{prop:extra}(b).
+\end{proof}
+
+\begin{proof}[Proof of (4) and of the statements about $\eta$]
+\emph{The row-$0$ marginal.} The row-$0$ map intertwines $\sigma_{(1,0)}$ with $\sigma$ and $\sigma_{(0,1)}$ with $F$
+(Section~\ref{ssec:piv-conj}). So $\eta$ is $\sigma$-invariant and $F$-invariant (from the invariance of $\nu_{\mathrm{hel}}$), and
+$(\F_2^\Z,\eta,\sigma)$ is a factor of $(X,\nu_{\mathrm{hel}},\sigma_{(1,0)})$, hence ergodic by (1). Every word $w\in\F_2^L$ has positive
+$\eta$-probability at positions $0,\dots,L-1$ by the proof of (2), and at every other position by $\sigma$-invariance; so $\eta$ has full
+support.
+
+\emph{Non-atomic.} If a $\sigma_{(1,0)}$-invariant measure had an atom $x$, every point of the $\sigma_{(1,0)}$-orbit of $x$ would carry the
+same positive mass, so the orbit would be finite. It is an invariant set of positive measure, so by (1) it would carry all of
+$\nu_{\mathrm{hel}}$. But a finite subset of the infinite space $X$ is closed and not all of $X$, so its complement is a nonempty open set of
+measure $0$, contradicting (2). The same argument shows that $\eta$ is non-atomic.
+
+\emph{$\eta\ne\lambda$ and $\nu_{\mathrm{hel}}\ne\lambda_X$.} $(\F_2^\Z,\eta,\sigma)$ is a factor of $(X,\nu_{\mathrm{hel}},\sigma_{(1,0)})$,
+which has discrete spectrum by (3); so it has discrete spectrum too (the projection argument of (3)). As $\eta$ is non-atomic, $L^2(\eta)$
+is infinite-dimensional, so it contains a nonconstant eigenfunction of $\sigma$. Under $\lambda$ (independent fair bits) $\sigma$ is mixing,
+so its only eigenfunctions are the constants. Hence $\eta\ne\lambda$. The row-$0$ marginal of Haar measure $\lambda_X$ is $\lambda$
+(proof of Lemma~\ref{lem:muE}(d)), so $\nu_{\mathrm{hel}}\ne\lambda_X$. (Alternatively: $\lambda_X$ has no nonconstant eigenfunctions by
+Lemma~\ref{lem:mix}, while $\nu_{\mathrm{hel}}$ does.)
+\end{proof}
+
+\begin{proof}[Proof of Corollary~\ref{cor:pivato}]
+$(\F_2,+)$ is a group, hence a quasigroup, and its QGCA is $F$ (Section~\ref{ssec:piv-conj}). By Theorem~\ref{thm:pivato}, $\eta$ is a
+Borel probability measure on $\F_2^\Z$ that is $F$-invariant, $\sigma$-ergodic and of full support. Part~1 would give $\eta=\lambda$,
+which Theorem~\ref{thm:pivato} excludes. Finally, $(\F_2^\Z,\eta,F)$ is a factor of $(X,\nu_{\mathrm{hel}},\sigma_{(0,1)})$, which has zero
+entropy by (3); so $h_\eta(F)=0$, and the entropy hypothesis of part~2 fails.
+\end{proof}
+\noindent Pivato sometimes passes between two-sided sequences $\mathcal A^\Z$ and one-sided ones $\mathcal A^\N$. The counterexample works in
+either reading: restricting $\eta$ to the coordinates $n\ge0$ keeps $F$-invariance, $\sigma$-invariance, $\sigma$-ergodicity (a factor),
+full support, and the difference from the uniform measure (a two-sided invariant measure is determined by its one-sided restriction).
+
+\subsection{Why the earlier measures fail and helical tori do not}\label{ssec:piv-why}
+
+\begin{itemize}
+\item \emph{The Sierpinski tori.} The period lattice of $z^{(m)}$ contains $p\Z^2$, but for $m\ge3$ it contains no vector $(-a,1)$:
+rows of different weights occur (Example~\ref{ex:m3}, and rows of weights $2$ and $4$ for every $m\ge3$, Remark~\ref{rem:sigma1}), and a
+vector $(-a,1)$ in the lattice would make every row a shift of the one below. So $\sigma_{(1,0)}$ splits each orbit $O_m$ into several cycles, on which the rows have different densities of ones.
+Remark~\ref{rem:sigma1} turns this into a nonconstant $\sigma_{(1,0)}$-invariant function for $\nu$: the frequency of ones in row $0$.
+\item \emph{The positive-entropy measure.} $\mu$ inherits from $\mu_{\mathrm E}$ the index $c(x)\in C$ of Proposition~\ref{prop:posent-eig}.
+Its first coordinate is $\sigma_{(2,0)}$-invariant but not $\sigma_{(1,0)}$-invariant.
+\item \emph{Helical tori, first change.} The period lattice of $\zeta_r$ contains $(-q,1)$ (Lemma~\ref{lem:helical}(a)), so
+$\sigma_{(1,0)}$ runs through each orbit in one cycle. All rows of $\zeta_r$ are shifts of one another along the helix, so the density of
+ones in a row is the same everywhere.
+\item \emph{Second change: one common rotation.} Transitivity on each orbit is not enough. If the tori were moved by independent uniform
+shifts $g_i$, then $\sigma_{(1,0)}$ would act on $\prod_i\Z/N_i$ by adding $(1,1,\dots)$, and this rotation is ergodic only if the $N_i$ are
+pairwise coprime. Here they are not: $3$ divides every $N_i$ (Lemma~\ref{lem:helical}(c)), and for example the set where $g_1\equiv g_2
+\pmod 3$ would be invariant with measure $\frac13$. Moving all tori by the coordinates of one point of $\Omega$, the closure of the
+diagonal, removes this obstruction: $\sigma_{(1,0)}$ is then the rotation by a generator of $\Omega$. The vertical shift moves torus $i$ by
+$q_i$ cells, a different amount for each $i$; that is why it acts as the rotation by $Q$ rather than by a multiple of $\mathbf 1$, and why
+$Q\in\Omega$ (all $q_i\equiv2 \pmod 3$) is needed.
+\end{itemize}
+\inwords{the earlier measures are built from pieces on which the horizontal shift alone does not mix the rows. Helical tori fix this
+inside each piece, and coupling all pieces through one rotation fixes it for the sum.}
+
+\section{How this was checked}\label{sec:checked}\label{sec:notclaimed}\label{sec:novelty}\label{ssec:piv-status}
+
+\paragraph{Refereeing.} The main existence statements are checked by Lean (below). In addition, each result was confirmed by AI referees (Claude models) who wrote their own proofs before
+comparing with ours; for Theorem~\ref{thm:pivato} one referee was given only the statements, and its arguments are the ones
+written in Section~\ref{sec:pivato}. Further AI referees checked the text against the sources. Computer checks: the torus rule and periods ($m=5,7,11,13$); the window bound
+$5L(3/4)^m$ (without the constant it fails, e.g.\ at $m=7$); exact laws of $y_1+\dots+y_N$ on small boxes; $N_5=1023$ with $242$ ones per period.
+
+\paragraph{Lean~4} (with Mathlib). Each statement below has no hypotheses; each repository's axiom check is designed to report only
+\texttt{propext}, \texttt{Classical.choice} and \texttt{Quot.sound}, and the proof files contain no \texttt{sorry}.
+\emph{(1)} \texttt{BoyleClaim} (\url{https://github.com/yjessliu/boyle-14-2-lean}): a Borel probability measure on $\F_2^{\Z^2}$ with mass
+$1$ on $X$, invariant under both unit shifts, ergodic (every Borel set invariant under both has measure $0$ or $1$), of full support on $X$, and
+not Haar (some translation by $g\in X$ changes it), proved via the explicit construction. No separate audit compared this statement with
+Boyle's wording.
+\emph{(2)} \texttt{BoylePosEntClaim} (same repository): as in (1), with Kolmogorov--Sinai entropy at least $\frac12\log2$ for $\sigma_{(1,0)}$
+and $\sigma_{(0,1)}$. The witness is $\mu$, but ergodicity is proved by a set-level argument and the entropy bound by showing that every row
+or column word of length $n$ has mass at most $2^{-\lfloor n/2\rfloor}$. An AI auditor judged it faithful to Section~\ref{sec:posent}, noting
+that it gives only a lower bound, only for the unit shifts, and does not name the witness.
+\emph{(3)} \texttt{not\_pivatoPart1 : $\neg$ PivatoPart1} (\url{https://github.com/yjessliu/pivato-part1-counterexample-lean}): a measure on
+$(\Z/2)^\Z$ invariant under the shift and $F$, shift-ergodic, of full support and not uniform Bernoulli. It uses other parameters (exponents
+$17,257,65537,\dots$, period $4^r-1$) and shows non-uniformity by $\eta\{x_0=1\}\le\frac1{16}$, so it need not be the $\eta$ of
+Theorem~\ref{thm:pivato}. An AI auditor judged \texttt{PivatoPart1} faithful to Pivato's arXiv wording and never stronger than it.
+\emph{Proved only in the note:} Proposition~\ref{prop:extra}, Remark~\ref{rem:sigma1}, Theorem~\ref{thm:K}, the exact entropy values of $\mu$
+and Proposition~\ref{prop:posent-eig}, and $\nu_{\mathrm{hel}}$ with items (1)--(4) of Theorem~\ref{thm:pivato}, the exact periods and densities, and $h_\eta(F)=0$.
+
+\paragraph{Literature.} Several searches found no earlier answer to Question~14.2, no earlier positive-entropy example, and no source that
+proves, refutes or modifies part~1 of Pivato's conjecture. Searched: aiXiv; Zenodo and GitHub (the only hits are the submitter's own records
+of this work); arXiv by keyword; MathOverflow; the web; citers of \cite{B08} (OpenCitations, Semantic Scholar), of \cite{E04,E05,Sil05}, and of
+Pivato's arXiv paper; Boyle's page of solved problems (revised 20 March 2016; nothing from Section~14); and \cite{E04} (in full),
+\cite{Q07,Sab,RY,P08,TF,Tal}, Kari--Taati (arXiv:1311.2319), Sablik's 2010 survey and Maass's lecture notes (both describe the zero-entropy
+case as open). The closest precursor is Quint \cite{Q07}: Haar measure on a finite union of translates of a proper subgroup convolved
+with a period-$3$ orbit (very likely our $O_2$), proved ergodic using coprime spectra; he does not state its support, and uses no infinite
+sum of sparse tori. Einsiedler's measures \cite{E04}, Sablik's Example~4.3 \cite{Sab} and Silberger's constructions \cite{Sil05} (as described by
+others) live on proper closed subsets. Known rigidity theorems assume positive entropy \cite{Sab,P08}, a mixing property \cite{P08,S95,P09}
+(the last two seen only through \cite{TF}), or $\sigma$-ergodicity; $\nu$ has zero entropy and discrete spectrum and is not
+$\sigma_{(1,0)}$-ergodic, so it contradicts none of them. Tal \cite{Tal} writes of zero-entropy invariant measures for the Ledrappier
+automaton: ``We do not know any such measure that is atom-less''; we have not checked the scope of this remark and make no claim about it.
+\emph{Not read:} the closed-access \cite{Sil05,E05,S04,KS92}, \cite{S95} \S29 and Pivato's survey \cite{P09}; Google Scholar's citer list;
+the published 2005 wording of Pivato's conjecture (we quote arXiv v1). Tal's paper is under active revision. An answer may exist in these
+or be known privately.
+
+\paragraph{What is not claimed.} Part~2 of Pivato's conjecture (positive entropy) is open as far as we found: $h_\eta(F)=0$, and $\mu$ is
+not $\sigma_{(1,0)}$-ergodic. Einsiedler's Question~(3) \cite{E04}, ``is the Haar measure the only invariant measure for which every map
+$\alpha^n$ with $n\in\Z^d\setminus\{0\}$ (or every finite index subgroup of $\Z^d$) is ergodic?'', is not answered: $\nu$, $\mu$ and
+$\nu_{\mathrm{hel}}$ are not totally ergodic (Propositions~\ref{prop:extra}(d) and~\ref{prop:posent-eig}; for $\nu_{\mathrm{hel}}$, a
+nonconstant eigenfunction with eigenvalue of odd order $k$, from Theorem~\ref{thm:pivato}(3), is $\sigma_{(k,0)}$-invariant). Boyle's
+Problem~14.3 is untouched.
+
+\begin{thebibliography}{99}
+\bibitem{B08} M.~Boyle, Open problems in symbolic dynamics, Contemp.\ Math.\ 469, Amer.\ Math.\ Soc.\ (2008), doi:10.1090/conm/469/09161. Updated version on the author's web page
+(www.math.umd.edu/\~{}mboyle/open/), last revised 20 March 2016.
+\bibitem{E04} M.~Einsiedler, Bull.\ London Math.\ Soc.\ 36 (2004) 321--331, doi:10.1112/S0024609303003023.
+\bibitem{E05} M.~Einsiedler, Isomorphism and measure rigidity for algebraic actions on zero-dimensional groups, Monatsh.\
+Math.\ 144 (2005) 39--69, doi:10.1007/s00605-004-0248-1.
+\bibitem{HMM} B.~Host, A.~Maass, S.~Mart\'{\i}nez (2003); known to us only through the introduction of \cite{Sab}.
+\bibitem{KS92} B.~Kitchens, K.~Schmidt, Contemp.\ Math.\ 135 (1992), doi:10.1090/conm/135/1185094.
+\bibitem{P03} M.~Pivato, Invariant measures for bipermutative cellular automata, Discrete Contin.\ Dyn.\ Syst.\ 12 (2005)
+723--736; arXiv:math/0306211 (2003).
+\bibitem{P05} M.~Pivato (2005); known to us only through the introduction of \cite{Sab} (possibly the published version of \cite{P03}; not checked).
+\bibitem{P08} M.~Pivato, Ergodic Theory Dynam.\ Systems (2008); arXiv:0707.1408.
+\bibitem{P09} M.~Pivato, The ergodic theory of cellular automata, in: Encyclopedia of Complexity and Systems Science (2009)
+2980--3015; reprinted in Int.\ J.\ Gen.\ Syst.\ 41 (2012).
+\bibitem{Q07} J.-F.~Quint, Percolation sur le syst\`eme \`a trois points, arXiv:0709.0239 (2007).
+\bibitem{RY} E.~Rowland, R.~Yassawi, Canad.\ J.\ Math.\ 72 (2020); arXiv:1811.01256.
+\bibitem{Sab} M.~Sablik, Ergodic Theory Dynam.\ Systems (2007); arXiv:math/0510564.
+\bibitem{S95} K.~Schmidt, Dynamical Systems of Algebraic Origin (1995), \S29.
+\bibitem{S04} K.~Schmidt, Algebraic $\Z^d$-actions on zero-dimensional compact abelian groups, Cambridge Univ.\ Press (2004)
+185--209.
+\bibitem{Sil05} S.~Silberger, Subshifts of the three dot system, Ergodic Theory Dynam.\ Systems 25 (2005) 1673--1687,
+doi:10.1017/S0143385705000015.
+\bibitem{Tal} M.~Tal, arXiv:2604.10124 (2026).
+\bibitem{TF} Thermodynamic formalism for cellular automata, arXiv:2407.04658.
+\end{thebibliography}
+\end{document}

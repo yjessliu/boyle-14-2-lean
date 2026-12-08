@@ -116,7 +116,7 @@ i.e. only Lean's three standard axioms: no `sorry`, no `native_decide`, no added
 
 ## A positive-entropy strengthening: Lean formalisation
 
-This folder is a working copy of the `boyle-14-2-lean` formalisation. It adds a second frozen claim,
+This repository also proves a second frozen claim,
 `BoylePosEntClaim`, in `Boyle/Statement.lean`. The original `BoyleClaim` is unchanged and still proved.
 
 ### What is proved
@@ -262,6 +262,10 @@ There is no `sorry`, no `native_decide` and no added axiom.
 
 The formalization verifies correctness of the proof; it is not itself a claim of novelty. To our knowledge the negative
 answer to Question 14.2 has not appeared in print, but the literature search (AI-run) did not cover every source.
+
+## The paper
+
+The accompanying note is in `paper/` (PDF and LaTeX source); it is posted as aiXiv:2612.02578 (https://aixiv.online/abs/2612.02578).
 
 ## Use of generative AI
 
